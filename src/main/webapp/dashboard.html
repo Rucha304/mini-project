@@ -1,0 +1,353 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BuildSync | Admin Dashboard</title>
+
+    <link rel="stylesheet" href="css/dashboard.css">
+
+    <link rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+
+        <div class="brand">
+            <i class="bi bi-buildings"></i>
+            <div>
+                <h2>BUILD<span>SYNC</span></h2>
+                <small>PLAN. BUILD. DELIVER.</small>
+            </div>
+        </div>
+
+        <nav class="sidebar-menu">
+
+            <a href="dashboard.html" class="menu-item active">
+                <i class="bi bi-house-door"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="projects.html" class="menu-item">
+                <i class="bi bi-folder"></i>
+                <span>Projects</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
+
+            <a href="clients.html" class="menu-item">
+                <i class="bi bi-people"></i>
+                <span>Clients</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
+
+            <a href="estimates.html" class="menu-item">
+                <i class="bi bi-file-earmark-text"></i>
+                <span>BOQ / Estimation</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
+
+           
+
+            <a href="invoices.html" class="menu-item">
+                <i class="bi bi-receipt"></i>
+                <span>Billing & Invoices</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
+
+            <a href="payments.html" class="menu-item">
+                <i class="bi bi-currency-exchange"></i>
+                <span>Payments</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
+
+           
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <i class="bi bi-buildings-fill"></i>
+            <div>
+                <strong>Cartel Engineering Ltd.</strong>
+                <small>BuildSync v1.0.0</small>
+            </div>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOP NAVBAR -->
+        <header class="topbar">
+
+            <button class="icon-button" id="menuToggle">
+                <i class="bi bi-list"></i>
+            </button>
+
+            <div class="search-box">
+                <i class="bi bi-search"></i>
+                <input type="text"
+                       id="globalSearch"
+                       placeholder="Search projects, clients, invoices...">
+            </div>
+
+            <div class="topbar-right">
+
+                <button class="icon-button notification-button"
+                        title="Notifications">
+                    <i class="bi bi-bell"></i>
+                    <span class="notification-count">5</span>
+                </button>
+
+                <button class="icon-button notification-button"
+                        title="Messages">
+                    <i class="bi bi-envelope"></i>
+                    <span class="notification-count">3</span>
+                </button>
+
+                <div class="profile-section">
+                    <div class="profile-avatar">
+                        <i class="bi bi-person"></i>
+                    </div>
+
+                    <div class="profile-details">
+                        <strong id="userName">BuildSync Admin</strong>
+                        <small id="userRole">Administrator</small>
+                    </div>
+
+                    <button class="icon-button" id="profileToggle">
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+
+                    <div class="profile-dropdown" id="profileDropdown">
+                        <a href="settings.html">
+                            <i class="bi bi-gear"></i> Settings
+                        </a>
+                        <button id="logoutButton">
+                            <i class="bi bi-box-arrow-right"></i> Logout
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+        </header>
+
+
+        <!-- DASHBOARD BODY -->
+        <section class="dashboard-content">
+
+            <div class="welcome-section">
+                <div>
+                    <h1>Welcome back, <span id="welcomeName">Admin</span>! 👋</h1>
+                    <p>Here's what's happening with your projects today.</p>
+                </div>
+
+                <div class="current-date">
+                    <i class="bi bi-calendar3"></i>
+                    <span id="currentDate"></span>
+                </div>
+            </div>
+
+
+            <!-- STATISTICS CARDS -->
+            <section class="stats-grid">
+
+                <div class="stat-card">
+                    <div class="stat-icon turquoise">
+                        <i class="bi bi-folder2-open"></i>
+                    </div>
+                    <div class="stat-info">
+                        <p>Active Projects</p>
+                        <h2 id="activeProjects">0</h2>
+                        <small>Currently in progress</small>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon green">
+                        <i class="bi bi-clipboard-check"></i>
+                    </div>
+                    <div class="stat-info">
+                        <p>Projects Completed</p>
+                        <h2 id="completedProjects">0</h2>
+                        <small>Successfully completed</small>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon blue">
+                        <i class="bi bi-currency-rupee"></i>
+                    </div>
+                    <div class="stat-info">
+                        <p>Total Project Value</p>
+                        <h2 id="totalProjectValue">₹ 0</h2>
+                        <small>Combined project budgets</small>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon orange">
+                        <i class="bi bi-receipt"></i>
+                    </div>
+                    <div class="stat-info">
+                        <p>Pending Invoices</p>
+                        <h2 id="pendingInvoices">0</h2>
+                        <small>Awaiting full payment</small>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon pink">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                    <div class="stat-info">
+                        <p>Pending Payments</p>
+                        <h2 id="pendingPayments">₹ 0</h2>
+                        <small>Outstanding balance</small>
+                    </div>
+                </div>
+
+            </section>
+
+
+            <!-- CHARTS AND PROJECT PROGRESS -->
+            <section class="dashboard-grid three-column">
+
+                <div class="panel progress-panel">
+                    <div class="panel-heading">
+                        <h3>Project Progress Overview</h3>
+                        <a href="projects.html">View All</a>
+                    </div>
+
+                    <div id="projectProgressList" class="progress-list">
+                        <p class="empty-message">Loading project information...</p>
+                    </div>
+                </div>
+
+
+                <div class="panel chart-panel">
+                    <div class="panel-heading">
+                        <h3>Estimated Cost vs Actual Cost</h3>
+                        <select id="costPeriod">
+                            <option value="year">This Year</option>
+                            <option value="month">This Month</option>
+                        </select>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="costChart"></canvas>
+                    </div>
+                </div>
+
+
+                <div class="panel chart-panel">
+                    <div class="panel-heading">
+                        <h3>Project Cost Status</h3>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="projectCostChart"></canvas>
+                    </div>
+                </div>
+
+            </section>
+
+
+            <!-- BOTTOM DASHBOARD GRID -->
+            <section class="dashboard-grid bottom-grid">
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <h3>Upcoming Project Deadlines</h3>
+                        <a href="projects.html">View All</a>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Project ID</th>
+                                    <th>Project Name</th>
+                                    <th>Due Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="deadlineTable">
+                                <tr>
+                                    <td colspan="4">Loading projects...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <h3>Recent Activity</h3>
+                        <a href="reports.html">View All</a>
+                    </div>
+
+                    <div class="activity-list" id="activityList">
+                        <p class="empty-message">Loading activities...</p>
+                    </div>
+                </div>
+
+
+                <div class="panel payment-panel">
+                    <div class="panel-heading">
+                        <h3>Payments Summary</h3>
+                        <a href="payments.html">View All</a>
+                    </div>
+
+                    <div class="payment-row">
+                        <span>Total Billed Amount</span>
+                        <strong id="totalBilled">₹ 0</strong>
+                    </div>
+
+                    <div class="payment-row">
+                        <span>Total Received Amount</span>
+                        <strong class="success-text" id="totalReceived">₹ 0</strong>
+                    </div>
+
+                    <div class="payment-row">
+                        <span>Pending Payments</span>
+                        <strong id="paymentPending">₹ 0</strong>
+                    </div>
+
+                    <div class="payment-row">
+                        <span>Overdue Amount</span>
+                        <strong class="danger-text" id="overdueAmount">₹ 0</strong>
+                    </div>
+
+                    <a href="payments.html" class="payment-action">
+                        Go to Payments
+                    </a>
+                </div>
+
+            </section>
+
+            <footer class="dashboard-footer">
+                © 2026 <strong>Cartel Engineering Ltd.</strong> All rights reserved.
+            </footer>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script src="js/dashboard.js"></script>
+
+</body>
+</html>

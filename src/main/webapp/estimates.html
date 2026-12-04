@@ -1,0 +1,875 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BuildSync | Estimation & BOQ</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f5f7fa;
+    color: #17243b;
+}
+
+header {
+    height: 65px;
+    background: white;
+    border-bottom: 1px solid #e5eaf0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 25px;
+}
+
+.logo {
+    font-size: 23px;
+    font-weight: bold;
+    color: #079ba8;
+}
+
+header span { color: #26364b; }
+
+.layout {
+    display: flex;
+    min-height: calc(100vh - 65px);
+}
+
+.sidebar {
+    width: 220px;
+    background: white;
+    border-right: 1px solid #e5eaf0;
+    padding: 20px 12px;
+    flex-shrink: 0;
+}
+
+.sidebar a {
+    display: block;
+    padding: 13px;
+    margin-bottom: 5px;
+    text-decoration: none;
+    color: #26364b;
+    border-radius: 7px;
+    font-size: 14px;
+}
+
+.sidebar a:hover,
+.sidebar a.active {
+    background: #e7f7f7;
+    color: #009ba8;
+    font-weight: bold;
+}
+
+main {
+    flex: 1;
+    padding: 25px;
+    min-width: 0;
+}
+
+.page-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+h1 { font-size: 23px; margin: 0 0 7px; }
+h2 { font-size: 16px; }
+small { color: #758399; }
+
+button {
+    border: 1px solid #d9e1e9;
+    background: white;
+    padding: 10px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    color: #26364b;
+}
+
+button:hover { background: #eaf7f8; }
+
+.primary {
+    background: #079ba8;
+    color: white;
+    border-color: #079ba8;
+}
+
+.primary:hover { background: #07818c; color: white; }
+
+.details, .work-area, .summary-card {
+    background: white;
+    border: 1px solid #e5eaf0;
+    border-radius: 9px;
+    padding: 20px;
+    margin-bottom: 18px;
+}
+
+.details-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.field label {
+    display: block;
+    font-size: 12px;
+    color: #718096;
+    margin-bottom: 7px;
+}
+
+.field input, .field select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #dce3eb;
+    border-radius: 5px;
+    color: #26364b;
+}
+
+.tabs {
+    display: flex;
+    gap: 25px;
+    border-bottom: 1px solid #e5eaf0;
+    margin: 0 -20px 20px;
+    padding: 0 20px;
+    overflow-x: auto;
+}
+
+.tab {
+    padding: 12px 5px;
+    white-space: nowrap;
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+}
+
+.tab.active {
+    color: #079ba8;
+    border-bottom-color: #079ba8;
+    font-weight: bold;
+}
+
+.content-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 20px;
+}
+
+.table-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.table-wrap { overflow-x: auto; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    min-width: 700px;
+}
+
+th {
+    background: #f6f8fa;
+    text-align: left;
+    padding: 12px 9px;
+}
+
+td {
+    padding: 11px 9px;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.section-row {
+    background: #eaf7f8;
+    color: #009ba8;
+    font-weight: bold;
+}
+
+.amount { text-align: right; }
+
+.actions button {
+    padding: 5px 8px;
+    margin-right: 3px;
+}
+
+.summary-card h3 { margin-top: 0; font-size: 16px; }
+
+.summary-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px solid #edf0f4;
+    font-size: 13px;
+}
+
+.total {
+    color: #009ba8;
+    font-size: 18px;
+    font-weight: bold;
+    padding-top: 18px;
+}
+
+.summary-card input {
+    width: 85px;
+    padding: 5px;
+    border: 1px solid #dce3eb;
+    border-radius: 4px;
+}
+
+.note {
+    font-size: 12px;
+    color: #718096;
+    line-height: 1.8;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #0007;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+    z-index: 10;
+}
+
+.modal-box {
+    background: white;
+    width: 450px;
+    max-width: 100%;
+    padding: 22px;
+    border-radius: 10px;
+}
+
+.modal-box input {
+    width: 100%;
+    padding: 10px;
+    margin: 7px 0 14px;
+    border: 1px solid #dce3eb;
+    border-radius: 5px;
+}
+
+.modal-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+@media(max-width: 950px) {
+    .sidebar { width: 170px; }
+    .content-grid { grid-template-columns: 1fr; }
+}
+
+@media(max-width: 650px) {
+    .sidebar { display: none; }
+    main { padding: 13px; }
+    .details-grid { grid-template-columns: 1fr; }
+    header { padding: 0 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">BUILD<span>SYNC</span></div>
+    <div>Estimation Engineer</div>
+</header>
+
+<div class="layout">
+
+<nav class="sidebar">
+    <a href="dashboard.html">Dashboard</a>
+    <a href="projects.html">Projects</a>
+    <a href="clients.html">Clients</a>
+    <a href="#" class="active">BOQ / Estimation</a>
+    <a href="#">Billing & Invoices</a>
+    <a href="#">Payments</a>
+    
+
+<main>
+
+<div class="page-heading">
+    <div>
+        <h1>Estimation & BOQ</h1>
+        <small>Dashboard › Projects › Estimation & BOQ</small>
+    </div>
+    <div>
+        <button onclick="downloadBOQ()">↓ Download BOQ</button>
+        <button class="primary" onclick="openModal()">+ Add Item</button>
+    </div>
+</div>
+
+<section class="details">
+    <div class="details-grid">
+
+        <div class="field">
+            <label>Project</label>
+            <select id="projectName">
+                <option value="">Select Project</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label>Estimate Number</label>
+            <input id="estimateNo" value="EST-001">
+        </div>
+
+        <div class="field">
+            <label>Prepared By</label>
+            <input id="preparedBy" placeholder="Enter name">
+        </div>
+
+        <div class="field">
+            <label>Estimate Date</label>
+            <input type="date" id="estimateDate">
+        </div>
+
+        <div class="field">
+            <label>Valid Until</label>
+            <input type="date" id="validUntil">
+        </div>
+
+        <div class="field">
+            <label>Description</label>
+            <input id="description" placeholder="Estimate description">
+        </div>
+
+    </div>
+</section>
+
+<section class="work-area">
+
+<div class="tabs">
+    <button class="tab active" onclick="showTab('boq',this)">BOQ Items</button>
+    <button class="tab" onclick="showTab('labour',this)">Labour & Overheads</button>
+    <button class="tab" onclick="showTab('expenses',this)">Other Expenses</button>
+    <button class="tab" onclick="showTab('summary',this)">Summary</button>
+</div>
+
+<div id="boq">
+
+<div class="content-grid">
+
+<div>
+    <div class="table-actions">
+        <h2>BOQ Items</h2>
+        <button onclick="openModal()">+ Add New Item</button>
+    </div>
+
+    <div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Item Description</th>
+                <th>Specification</th>
+                <th>Unit</th>
+                <th>Quantity</th>
+                <th>Rate (₹)</th>
+                <th>Amount (₹)</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="boqBody"></tbody>
+    </table>
+    </div>
+</div>
+
+<div>
+    <div class="summary-card">
+        <h3>Estimate Summary</h3>
+
+        <div class="summary-line">
+            <span>Material Cost</span>
+            <strong id="materialCost">₹ 0.00</strong>
+        </div>
+
+        <div class="summary-line">
+            <span>Labour Cost</span>
+            <strong id="labourCost">₹ 0.00</strong>
+        </div>
+
+        <div class="summary-line">
+            <span>Other Expenses</span>
+            <strong id="otherCost">₹ 0.00</strong>
+        </div>
+
+        <div class="summary-line">
+            <span>Contingency (%)</span>
+            <input id="contingency" type="number" value="2" min="0" oninput="calculate()">
+        </div>
+
+        <div class="summary-line">
+            <span>GST (%)</span>
+            <input id="gst" type="number" value="18" min="0" oninput="calculate()">
+        </div>
+
+        <div class="summary-line">
+            <span>Subtotal</span>
+            <strong id="subtotal">₹ 0.00</strong>
+        </div>
+
+        <div class="summary-line">
+            <span>Contingency Amount</span>
+            <strong id="contingencyAmount">₹ 0.00</strong>
+        </div>
+
+        <div class="summary-line">
+            <span>GST Amount</span>
+            <strong id="gstAmount">₹ 0.00</strong>
+        </div>
+
+        <div class="total">
+            Total Estimated Cost
+            <div id="grandTotal">₹ 0.00</div>
+        </div>
+    </div>
+
+    <div class="summary-card">
+        <h3>Notes</h3>
+        <p class="note">
+            1. Rates are subject to project requirements.<br>
+            2. Estimate is valid until the selected date.<br>
+            3. Final cost may change according to actual quantities.
+        </p>
+    </div>
+</div>
+
+</div>
+</div>
+
+<div id="labour" style="display:none">
+    <h2>Labour & Overheads</h2>
+    <p>Labour cost entry will be developed in the next stage.</p>
+</div>
+
+<div id="expenses" style="display:none">
+    <h2>Other Expenses</h2>
+    <p>Other expense entry will be developed in the next stage.</p>
+</div>
+
+<div id="summary" style="display:none">
+    <h2>Estimate Summary</h2>
+    <p>Use the estimate summary panel to view the live calculation.</p>
+</div>
+
+<hr style="border:0;border-top:1px solid #eee;margin:22px 0">
+
+<button class="primary" onclick="saveEstimate()">▣ Save Estimation</button>
+<button onclick="window.print()">Preview Estimate</button>
+
+</section>
+</main>
+</div>
+
+<div class="modal" id="itemModal">
+    <div class="modal-box">
+        <h2 id="modalTitle">Add BOQ Item</h2>
+
+        <label>Section</label>
+        <input id="itemSection" placeholder="e.g. Structural Work">
+
+        <label>Item Description</label>
+        <input id="itemName" placeholder="e.g. Structural Steel">
+
+        <label>Specification</label>
+        <input id="specification" placeholder="e.g. ISMB 300">
+
+        <label>Unit</label>
+        <input id="unit" placeholder="e.g. MT, Nos, Mtr">
+
+        <label>Quantity</label>
+        <input id="quantity" type="number" min="0" step="any">
+
+        <label>Rate (₹)</label>
+        <input id="rate" type="number" min="0" step="any">
+
+        <div class="modal-buttons">
+            <button onclick="closeModal()">Cancel</button>
+            <button class="primary" onclick="saveItem()">Save Item</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let items = [];
+let editIndex = -1;
+
+function money(value) {
+    return "₹ " + Number(value).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function renderItems() {
+    const body = document.getElementById("boqBody");
+    body.innerHTML = "";
+
+    let previousSection = "";
+
+    items.forEach((item, index) => {
+
+        if (item.section !== previousSection) {
+            previousSection = item.section;
+
+            const sectionRow = document.createElement("tr");
+            sectionRow.className = "section-row";
+
+            const sectionCell = document.createElement("td");
+            sectionCell.colSpan = 8;
+            sectionCell.textContent = item.section;
+
+            sectionRow.appendChild(sectionCell);
+            body.appendChild(sectionRow);
+        }
+
+        const row = document.createElement("tr");
+        const values = [
+            index + 1,
+            item.name,
+            item.specification,
+            item.unit,
+            item.quantity,
+            Number(item.rate).toLocaleString("en-IN"),
+            money(item.quantity * item.rate)
+        ];
+
+        values.forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        const actionCell = document.createElement("td");
+        actionCell.className = "actions";
+
+        const editButton = document.createElement("button");
+        editButton.textContent = "✎";
+        editButton.onclick = () => editItem(index);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "✕";
+        deleteButton.onclick = () => deleteItem(index);
+
+        actionCell.append(editButton, deleteButton);
+        row.appendChild(actionCell);
+        body.appendChild(row);
+    });
+
+    calculate();
+}
+
+function openModal() {
+    editIndex = -1;
+    document.getElementById("modalTitle").textContent = "Add BOQ Item";
+
+    ["itemSection","itemName","specification","unit","quantity","rate"]
+        .forEach(id => document.getElementById(id).value = "");
+
+    document.getElementById("itemModal").style.display = "flex";
+}
+
+function closeModal() {
+    document.getElementById("itemModal").style.display = "none";
+}
+
+
+function saveItem() {
+    const section = document.getElementById("itemSection").value.trim();
+    const name = document.getElementById("itemName").value.trim();
+    const specification = document.getElementById("specification").value.trim();
+    const unit = document.getElementById("unit").value.trim();
+    const quantity = Number(document.getElementById("quantity").value);
+    const rate = Number(document.getElementById("rate").value);
+
+    if (!section || !name || !unit ||
+        document.getElementById("quantity").value === "" ||
+        document.getElementById("rate").value === "" ||
+        !Number.isFinite(quantity) || !Number.isFinite(rate) ||
+        quantity < 0 || rate < 0) {
+        alert("Please enter valid item details.");
+        return;
+    }
+
+    const item = { section, name, specification, unit, quantity, rate };
+
+    if (editIndex >= 0) {
+        items[editIndex] = item;
+    } else {
+        items.push(item);
+    }
+
+    renderItems();
+    closeModal();
+}
+
+// Load projects independently when the page loads
+
+async function loadProjects() {
+    try {
+        const response = await fetch("projects-data", {
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        const projects = await response.json();
+        const select = document.getElementById("projectName");
+
+        select.innerHTML = '<option value="">Select Project</option>';
+
+        projects.forEach(project => {
+            const option = document.createElement("option");
+            option.value = project.projectId;
+            option.textContent = project.projectName;
+            select.appendChild(option);
+        });
+
+    } catch (error) {
+        console.error("Could not load projects:", error);
+        alert("Could not load projects. Please check your login.");
+    }
+}
+
+async function loadSavedEstimates() {
+    const projectId = document.getElementById("projectName").value;
+
+    if (!projectId) return;
+
+    try {
+        // Get all saved estimates
+        const response = await fetch("boq-data", {
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error("Could not retrieve estimates.");
+        }
+
+        const estimates = await response.json();
+
+        // Find the latest estimate for the selected project
+        const savedEstimate = estimates.find(
+            estimate => String(estimate.projectId) === String(projectId)
+        );
+
+        if (!savedEstimate) {
+            alert("No saved estimate found for this project.");
+            return;
+        }
+
+        // Retrieve the complete estimate and its BOQ items
+        const detailResponse = await fetch(
+            "boq-data?estimateId=" + savedEstimate.estimateId,
+            { credentials: "same-origin" }
+        );
+
+        if (!detailResponse.ok) {
+            throw new Error("Could not load estimate details.");
+        }
+
+        const estimate = await detailResponse.json();
+
+        document.getElementById("estimateNo").value =
+            estimate.estimateNo || "";
+
+        document.getElementById("estimateDate").value =
+            estimate.estimateDate || "";
+
+        document.getElementById("validUntil").value =
+            estimate.validUntil || "";
+
+        document.getElementById("description").value =
+            estimate.description || "";
+
+        document.getElementById("contingency").value =
+            estimate.contingency ?? 2;
+
+        document.getElementById("gst").value =
+            estimate.gst ?? 18;
+
+        // Restore BOQ items
+        items = (estimate.items || []).map(item => ({
+            section: item.section,
+            name: item.name,
+            specification: item.specification || "",
+            unit: item.unit,
+            quantity: Number(item.quantity),
+            rate: Number(item.rate)
+        }));
+
+        renderItems();
+
+        alert("Saved estimate loaded successfully!");
+
+    } catch (error) {
+        console.error("Estimate loading error:", error);
+        alert("Could not load saved estimate.");
+    }
+}
+
+// Load projects when page opens
+loadProjects();
+
+// Load saved estimate when project changes
+document.getElementById("projectName")
+    .addEventListener("change", loadSavedEstimates);
+
+
+function editItem(index) {
+    editIndex = index;
+    const item = items[index];
+
+    document.getElementById("modalTitle").textContent = "Edit BOQ Item";
+    document.getElementById("itemSection").value = item.section;
+    document.getElementById("itemName").value = item.name;
+    document.getElementById("specification").value = item.specification;
+    document.getElementById("unit").value = item.unit;
+    document.getElementById("quantity").value = item.quantity;
+    document.getElementById("rate").value = item.rate;
+
+    document.getElementById("itemModal").style.display = "flex";
+}
+
+function deleteItem(index) {
+    if (confirm("Delete this BOQ item?")) {
+        items.splice(index, 1);
+        renderItems();
+    }
+}
+
+function calculate() {
+    const material = items.reduce(
+        (sum, item) => sum + item.quantity * item.rate, 0
+    );
+
+    const labour = 0;
+    const other = 0;
+    const subtotal = material + labour + other;
+
+    const contingencyRate = Math.max(0, Number(document.getElementById("contingency").value) || 0);
+    const gstRate = Math.max(0, Number(document.getElementById("gst").value) || 0);
+
+    const contingencyAmount = subtotal * contingencyRate / 100;
+    const gstAmount = (subtotal + contingencyAmount) * gstRate / 100;
+    const total = subtotal + contingencyAmount + gstAmount;
+
+    document.getElementById("materialCost").textContent = money(material);
+    document.getElementById("labourCost").textContent = money(labour);
+    document.getElementById("otherCost").textContent = money(other);
+    document.getElementById("subtotal").textContent = money(subtotal);
+    document.getElementById("contingencyAmount").textContent = money(contingencyAmount);
+    document.getElementById("gstAmount").textContent = money(gstAmount);
+    document.getElementById("grandTotal").textContent = money(total);
+}
+
+function showTab(tab, button) {
+    ["boq","labour","expenses","summary"].forEach(id => {
+        document.getElementById(id).style.display =
+            id === tab ? "block" : "none";
+    });
+
+    document.querySelectorAll(".tab").forEach(btn => btn.classList.remove("active"));
+    button.classList.add("active");
+}
+
+async function saveEstimate() {
+
+const projectId = document.getElementById("projectName").value;
+
+if (!projectId) {
+    alert("Please select a project.");
+    return;
+}
+
+if (items.length === 0) {
+    alert("Please add at least one BOQ item.");
+    return;
+}
+
+const data = {
+    projectId: Number(projectId),
+    estimateNo: document.getElementById("estimateNo").value.trim(),
+    preparedBy: document.getElementById("preparedBy").value.trim(),
+    estimateDate: document.getElementById("estimateDate").value,
+    validUntil: document.getElementById("validUntil").value,
+    description: document.getElementById("description").value.trim(),
+    contingency: document.getElementById("contingency").value,
+    gst: document.getElementById("gst").value,
+    items: items
+};
+
+if (!data.estimateNo) {
+    alert("Please enter an estimate number.");
+    return;
+}
+
+try {
+    const response = await fetch("boq-data", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        alert(result.message || "Could not save estimate.");
+        return;
+    }
+
+    alert("Estimate saved successfully! Estimate ID: " + result.estimateId);
+
+} catch (error) {
+    console.error("BOQ save error:", error);
+    alert("Unable to save estimate. Please check the server.");
+}
+}
+
+
+function downloadBOQ() {
+    let csv = "Section,Item,Specification,Unit,Quantity,Rate,Amount\n";
+
+    items.forEach(item => {
+        const values = [
+            item.section, item.name, item.specification, item.unit,
+            item.quantity, item.rate, item.quantity * item.rate
+        ];
+
+        csv += values.map(value =>
+            '"' + String(value).replace(/"/g, '""') + '"'
+        ).join(",") + "\n";
+    });
+
+    const blob = new Blob([csv], {type: "text/csv;charset=utf-8;"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "BuildSync-BOQ.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+}
+
+renderItems();
+</script>
+
+</body>
+</html>

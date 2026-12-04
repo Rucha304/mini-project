@@ -1,50 +1,82 @@
-# Welcome to your Expo app 👋
+# BuildSync – Construction Project Management ERP System
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## Project Overview
 
-## Get started
+BuildSync is a web-based Construction Project Management ERP System developed to manage construction activities, projects, clients, estimations, billing, payments and reports through a centralized application.
 
-1. Install dependencies
+## Technology Stack
 
-   ```bash
-   npm install
-   ```
+- Frontend: HTML, CSS, JavaScript
+- Backend: Java Servlets
+- Database: MariaDB
+- Database Connectivity: JDBC
+- Build Tool: Apache Maven
+- Server: Apache Tomcat
+- Development Environment: Visual Studio Code
 
-2. Start the app
+## Main Modules
 
-   ```bash
-   npx expo start
-   ```
+- Dashboard
+- Client Management
+- Project Management
+- Estimation and BOQ
+- Billing and Invoices
+- Payment Management
+- Reports
+- User Management
 
-In the output, you'll find options to open the app in a
+## Project Setup
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+### Prerequisites
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Install the following software:
 
-## Get a fresh project
+- Java JDK (compatible version)
+- Apache Maven
+- Apache Tomcat (compatible version)
+- MariaDB
+- Visual Studio Code
 
-When you're ready, run:
+Refer to `pom.xml` for the project's Java and dependency versions.
 
-```bash
-npm run reset-project
-```
+### Database Setup
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+1. Start MariaDB.
+2. Create a database named `buildsync_db`.
+3. Import the SQL file provided in the database folder using phpMyAdmin or the MariaDB command line.
+4. Configure your local database credentials in the application's database connection configuration.
 
-## Learn more
+### Application Setup
 
-To learn more about developing your project with Expo, look at the following resources:
+1. Clone the repository.
+2. Open the project folder in Visual Studio Code.
+3. Allow Maven to download dependencies.
+4. Configure the database connection.
+5. Build the project using:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+   `mvn clean package`
 
-## Join the community
+6. Deploy the generated WAR file from the `target` folder to Apache Tomcat.
+7. Start Tomcat.
 
-Join our community of developers creating universal apps.
+### Application URL
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+`http://localhost:8080/BuildSync/`
+
+The application context path may depend on the deployment configuration.
+
+## Database
+
+Database name: `buildsync_db`
+
+The database export is provided separately in the `database` folder.
+
+## Collaboration
+
+This project is maintained using Git and GitHub to support collaborative development and version control.
+
+Contributors should pull the latest changes before starting work and commit their changes regularly.
+
+## Note
+
+Each developer must configure their own local database credentials and development environment. Never commit passwords, access tokens or other private credentials to the repository.

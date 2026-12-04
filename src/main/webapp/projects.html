@@ -1,0 +1,443 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projects | BuildSync</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="css/dashboard.css" rel="stylesheet">
+
+    <style>
+        .page-content { padding: 30px; }
+        .page-heading {
+            display:flex; justify-content:space-between;
+            align-items:center; gap:15px; flex-wrap:wrap;
+            margin-bottom:25px;
+        }
+        .page-heading h2 { font-size:25px; font-weight:700; }
+        .page-heading p { color:#65717c; margin:5px 0 0; }
+        .project-toolbar {
+            display:flex; gap:12px; flex-wrap:wrap;
+            background:#fff; padding:18px; border-radius:12px;
+            border:1px solid #e5ebed; margin-bottom:20px;
+        }
+        .project-toolbar input, .project-toolbar select {
+            max-width:240px; min-width:180px;
+            border:1px solid #d7dfe1; border-radius:7px;
+            padding:9px 12px;
+        }
+        .primary-btn {
+            background:#08a6b2; color:white; border:0;
+            padding:10px 17px; border-radius:7px;
+            font-weight:600;
+        }
+        .primary-btn:hover { background:#078b96; color:white; }
+        .project-table-card {
+            background:#fff; border:1px solid #e5ebed;
+            border-radius:12px; padding:20px;
+        }
+        .project-table th {
+            color:#65717c; font-size:12px;
+            text-transform:uppercase; white-space:nowrap;
+        }
+        .project-table td { vertical-align:middle; padding:15px 10px; }
+        .status {
+            padding:5px 10px; border-radius:20px;
+            font-size:12px; font-weight:600; white-space:nowrap;
+        }
+        .status-progress { background:#d9f4f1; color:#087e78; }
+        .status-planning { background:#e4efff; color:#2766ad; }
+        .status-completed { background:#e0f4e5; color:#218344; }
+        .status-hold { background:#fff0d9; color:#a56b0b; }
+        .modal-content { border:0; border-radius:12px; }
+        .form-label { font-weight:600; font-size:13px; }
+        .form-control, .form-select { padding:10px; }
+        @media(max-width:768px) {
+            .page-content { padding:16px; }
+            .project-toolbar input, .project-toolbar select { max-width:none; width:100%; }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="page-content">
+
+    <div class="page-heading">
+        <div>
+            <div style="margin-bottom: 20px;">
+                <a href="dashboard.html"
+                   class="btn btn-outline-primary">
+                    <i class="bi bi-arrow-left"></i> Back to Home
+                </a>
+            </div>
+            <h2>Project Management</h2>
+            <p>Manage and monitor all engineering projects.</p>
+        </div>
+
+        <button class="primary-btn" data-bs-toggle="modal" data-bs-target="#addProjectModal">
+            <i class="bi bi-plus-lg"></i> Add New Project
+        </button>
+    </div>
+
+    <div class="project-toolbar">
+        <input type="search" id="projectSearch" placeholder="Search projects...">
+
+        <select id="statusFilter">
+            <option value="">All Statuses</option>
+            <option value="Planning">Planning</option>
+            <option value="In Progress">In Progress</option>
+            <option value="On Hold">On Hold</option>
+            <option value="Completed">Completed</option>
+        </select>
+    </div>
+
+    <div class="project-table-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">All Projects</h5>
+            <span class="text-secondary small" id="projectCount">0 projects</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table project-table">
+                <thead>
+                    <tr>
+                        <th>Project ID</th>
+                        <th>Project Name</th>
+                        <th>Client</th>
+                        <th>Start Date</th>
+                        <th>Budget</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="projectTableBody">
+                    <tr>
+                        <td colspan="6" class="text-center text-secondary py-4">
+                            Loading projects...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- Add Project Modal -->
+<div class="modal fade" id="addProjectModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Add New Project</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form id="projectForm">
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="form-label">Project Name *</label>
+                            <input type="text" class="form-control" name="projectName" required>
+                        </div>
+
+                        
+<div class="col-md-6">
+    <label class="form-label">Client *</label>
+    <div class="d-flex gap-2">
+        <select class="form-select" name="clientId" id="clientSelect" required>
+            <option value="">Select Client</option>
+        </select>
+        <button type="button" class="primary-btn text-nowrap"
+                data-bs-toggle="modal" data-bs-target="#addClientModal">
+            <i class="bi bi-plus-lg"></i> New
+        </button>
+    </div>
+</div>
+
+
+                        <div class="col-md-6">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" class="form-control" name="startDate">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Expected End Date</label>
+                            <input type="date" class="form-control" name="expectedEndDate">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Project Budget (₹)</label>
+                            <input type="number" class="form-control" name="budget" min="0" step="0.01" value="0">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Project Status</label>
+                            <select class="form-select" name="status">
+                                <option value="Created">Created</option>
+                                <option value="Planning" selected>Planning</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="On Hold">On Hold</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Project Description</label>
+                            <textarea class="form-control" name="description" rows="3"></textarea>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="primary-btn">Save Project</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- Add New Client Modal -->
+<div class="modal fade" id="addClientModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Register New Client</h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <form id="newClientForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Client Name *</label>
+                        <input type="text" class="form-control"
+                               name="clientName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control"
+                               name="email">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Phone</label>
+                        <input type="text" class="form-control"
+                               name="phone">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Address</label>
+                        <textarea class="form-control" name="address"
+                                  rows="2"></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light"
+                            data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="primary-btn">
+                        Save Client
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+let projects = [];
+
+async function loadProjects() {
+    const body = document.getElementById("projectTableBody");
+
+    try {
+        const response = await fetch("projects-data");
+        if (!response.ok) throw new Error("Could not load projects");
+
+        projects = await response.json();
+        renderProjects();
+    } catch (error) {
+        body.innerHTML = `
+            <tr><td colspan="6" class="text-center text-secondary py-4">
+                Project database connection is not implemented yet.
+            </td></tr>`;
+        document.getElementById("projectCount").textContent = "0 projects";
+    }
+}
+
+function renderProjects() {
+    const search = document.getElementById("projectSearch").value.toLowerCase();
+    const status = document.getElementById("statusFilter").value;
+
+    const filtered = projects.filter(project =>
+        (String(project.projectName || "").toLowerCase().includes(search) ||
+         String(project.clientName || "").toLowerCase().includes(search)) &&
+        (!status || project.status === status)
+    );
+
+    document.getElementById("projectCount").textContent =
+        filtered.length + (filtered.length === 1 ? " project" : " projects");
+
+    const body = document.getElementById("projectTableBody");
+
+    if (!filtered.length) {
+        body.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-secondary">No projects found.</td></tr>`;
+        return;
+    }
+
+    body.innerHTML = filtered.map(project => {
+        const statusClass = {
+            "In Progress": "status-progress",
+            "Planning": "status-planning",
+            "Completed": "status-completed",
+            "On Hold": "status-hold"
+        }[project.status] || "status-planning";
+
+        return `
+            <tr>
+                <td>#${Number(project.projectId)}</td>
+                <td class="fw-semibold">${escapeHTML(project.projectName)}</td>
+                <td>${escapeHTML(project.clientName || "—")}</td>
+                <td>${escapeHTML(project.startDate || "—")}</td>
+                <td>₹ ${Number(project.budget || 0).toLocaleString("en-IN")}</td>
+                <td><span class="status ${statusClass}">${escapeHTML(project.status)}</span></td>
+            </tr>`;
+    }).join("");
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;",
+        '"':"&quot;", "'":"&#39;"
+    })[char]);
+}
+
+document.getElementById("projectSearch").addEventListener("input", renderProjects);
+document.getElementById("statusFilter").addEventListener("change", renderProjects);
+
+async function loadClients() {
+    try {
+        const response = await fetch("clients-data", {
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error("Failed to load clients: HTTP " + response.status);
+        }
+
+        const clients = await response.json();
+
+        const select = document.getElementById("clientSelect");
+
+        // Clear existing options
+        select.innerHTML = '<option value="">Select Client</option>';
+
+        // Prevent duplicate client IDs
+        const addedClients = new Set();
+
+        clients.forEach(client => {
+
+            if (addedClients.has(String(client.clientId))) {
+                return;
+            }
+
+            addedClients.add(String(client.clientId));
+
+            const option = document.createElement("option");
+            option.value = client.clientId;
+            option.textContent = client.clientName;
+
+            select.appendChild(option);
+        });
+
+    } catch (error) {
+        console.error("Could not load clients:", error);
+    }
+}
+
+
+document.getElementById("projectForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const formData = new FormData(this);
+    const project = Object.fromEntries(formData.entries());
+
+    try {
+        const response = await fetch("projects-data", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(project)
+        });
+
+        if (!response.ok) throw new Error("Save failed");
+
+        alert("Project added successfully!");
+        this.reset();
+        bootstrap.Modal.getInstance(document.getElementById("addProjectModal")).hide();
+        loadProjects();
+
+    } catch (error) {
+        alert("Project saving is not connected yet. We will connect it to MariaDB next.");
+    }
+});
+
+loadProjects();
+loadClients();
+
+document.getElementById("newClientForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const formData = new FormData(this);
+    const client = Object.fromEntries(formData.entries());
+
+    try {
+        const response = await fetch("clients-data", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(client)
+});
+        
+
+        if (!response.ok) {
+            throw new Error("Client could not be saved");
+        }
+
+        alert("New client registered successfully!");
+
+        this.reset();
+
+        bootstrap.Modal.getInstance(
+            document.getElementById("addClientModal")
+        ).hide();
+
+        await loadClients();
+
+        const clientSelect = document.getElementById("clientSelect");
+        const options = Array.from(clientSelect.options);
+        const newOption = options.find(option =>
+            option.textContent === client.clientName
+        );
+
+        if (newOption) {
+            clientSelect.value = newOption.value;
+        }
+
+    } catch (error) {
+        alert("Could not save client. Backend connection needs updating.");
+    }
+});
+
+</script>
+
+</body>
+</html>
