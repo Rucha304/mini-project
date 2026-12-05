@@ -41,10 +41,14 @@ Refer to `pom.xml` for the project's Java and dependency versions.
 
 ### Database Setup
 
-1. Start MariaDB.
+1. Start MariaDB (or MySQL).
 2. Create a database named `buildsync_db`.
-3. Import the SQL file provided in the database folder using phpMyAdmin or the MariaDB command line.
-4. Configure your local database credentials in the application's database connection configuration.
+3. Import `buildsync_db.sql` using phpMyAdmin or the MariaDB/MySQL command line.
+4. Configure your local database credentials (do **not** edit Java source files):
+   - **Default XAMPP MariaDB (blank `root` password):** Works out of the box with no extra configuration.
+   - **Option A – Environment variables:** Set `BUILDSYNC_DB_PASSWORD` (and optionally `BUILDSYNC_DB_URL`, `BUILDSYNC_DB_USER`) and restart Apache Tomcat.
+   - **Option B – Local properties file (excluded from Git):** Copy `src/main/resources/db.properties.example` to `src/main/resources/db.local.properties`, enter your local credentials, and rebuild the WAR.
+   - **Option C – External config file:** Point `BUILDSYNC_DB_CONFIG` (or `-Dbuildsync.db.config=...`) to a local `.properties` file outside the repository.
 
 ### Application Setup
 

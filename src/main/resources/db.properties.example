@@ -1,0 +1,11 @@
+# BuildSync local database configuration template.
+# Copy this file to src/main/resources/db.local.properties (ignored by Git)
+# and fill in your local MariaDB/MySQL credentials, OR configure the
+# BUILDSYNC_DB_PASSWORD (and optional BUILDSYNC_DB_URL / BUILDSYNC_DB_USER)
+# environment variables instead.
+#
+# Leave db.password blank if your local XAMPP MariaDB root user has no password.
+
+db.url=jdbc:mariadb://localhost:3306/buildsync_db
+db.user=root
+db.password=

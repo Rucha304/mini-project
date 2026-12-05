@@ -12,3 +12,9 @@ target/
 .settings/
 .project
 .classpath
+
+# Local database credentials and secrets
+src/main/resources/db.local.properties
+db.local.properties
+.env
+.env.*
