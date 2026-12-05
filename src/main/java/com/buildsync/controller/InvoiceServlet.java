@@ -317,7 +317,9 @@ protected void doPut(HttpServletRequest request,
         String invoiceNumber = data.get("invoiceNumber").getAsString().trim();
         int projectId = data.get("projectId").getAsInt();
         String invoiceDate = data.get("invoiceDate").getAsString();
-        String dueDate = data.get("dueDate").getAsString();
+        String dueDate = data.has("dueDate")
+                && !data.get("dueDate").isJsonNull()
+                ? data.get("dueDate").getAsString().trim() : "";
         BigDecimal totalAmount = data.get("totalAmount").getAsBigDecimal();
         BigDecimal paidAmount = data.get("paidAmount").getAsBigDecimal();
         String status = data.get("status").getAsString();
