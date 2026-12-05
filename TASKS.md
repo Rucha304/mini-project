@@ -19,33 +19,33 @@
   - Protects `dashboard.html`, `projects.html`, `estimates.html`, and `invoices.html` (`302 -> /index.html`), and `/projects-data`, `/clients-data`, `/boq-data`, `/invoices-data` (`401 JSON`), using `getSession(false)` + `userId` while allowing public login/static assets.
 - [x] **Fix `InvoiceServlet.doPut` `NullPointerException` on null/missing `dueDate`** *(Completed — `InvoiceServlet.java:320-322`)*
   - Safely checks `data.has("dueDate") && !data.get("dueDate").isJsonNull()` and trims before validating/storing `NULL` or `java.sql.Date`, preserving Overdue validation.
-- [ ] **Fix `BOQServlet` Re-Save Crash & Add `PUT` Update Support** (`BOQServlet.java`, `estimates.html`)
-  - Re-saving a loaded estimate currently sends `POST`, hitting `UNIQUE KEY uq_estimates_estimate_no` and failing with `HTTP 500`.
-  - Add `PUT /boq-data` to update an existing estimate header and replace its `boq_items` transactionally, and return `409 Conflict` on genuine duplicate `estimate_no`.
-- [ ] **Remove Raw Session ID Debug Logging** (`LoginServlet.java:64-65`, `ProjectServlet.java:35-39`)
-  - Remove `System.out.println("LOGIN SESSION ID: ...")` and `System.out.println("PROJECT REQUEST SESSION: ...")` to avoid leaking session identifiers in logs.
+- [x] **Fix `BOQServlet` Re-Save Crash & Add `PUT` Update Support** *(Completed — `BOQServlet.java`, `estimates.html`)*
+  - Implemented `PUT /boq-data` updating `estimates` + replacing `boq_items` transactionally by `estimate_id` while keeping `estimate_no` unique and unchanged, returning `409 Conflict` on duplicate `estimate_no` and `400`/`404` for invalid/nonexistent IDs or payloads; wired `currentEstimateId` tracking in `estimates.html` (`POST` create -> `PUT` re-save).
+- [x] **Remove Raw Session ID Debug Logging** *(Completed — `LoginServlet.java`, `ProjectServlet.java`)*
+  - Removed `LOGIN SESSION ID` / `LOGIN USER ID` and `PROJECT REQUEST SESSION` / `PROJECT REQUEST USER` stdout debug prints while preserving error logging.
 
 ### P1 – High-Priority Bugs
-- [ ] **Display Login Error Message on `?error=invalid`** (`index.html`, `js/script.js`)
-  - Read `error` query param in `script.js` and display a clear invalid-credentials message inside existing `#formMessage`.
-- [ ] **Fix Unclosed `<nav class="sidebar">` in `estimates.html`** (`estimates.html:292-301`)
-  - Close `</nav>` before `<main>`, and replace dead `href="#"` links (`Billing & Invoices` -> `invoices.html`, `Payments` -> `payments.html`).
-- [ ] **Fix Unclosed `<div class="form-grid">` and Duplicate Empty Panel in `invoices.html`** (`invoices.html:455-530`)
-  - Close `.form-grid` before `.form-actions`, remove stray empty `<div class="invoice-panel" id="allInvoicesPanel"></div>`, fix error row `colspan="9"` -> `colspan="10"` (`invoices.html:698`), and remove dead unused `const invoice` (`invoices.html:888-894`).
-- [ ] **Fix "Create Invoice" Button Not Resetting Edit Mode** (`invoices.html:626-632`)
-  - Reset `currentEditingInvoiceId = null`, reset the form, and restore heading `"Create New Invoice"` when `#newInvoiceBtn` is clicked.
-- [ ] **Return `409 Conflict` for Duplicate `invoice_number`** (`InvoiceServlet.java`)
-  - Catch `SQLIntegrityConstraintViolationException` cleanly instead of returning a generic `500` error.
-- [ ] **Reset BOQ Form When Switching to a Project Without Saved Estimates** (`estimates.html:649-675`)
-  - Clear `items`, reset form fields, and re-render empty table instead of leaving the previous project's BOQ items on screen.
-- [ ] **Fix Project Status Mismatches & Outdated Error Messages** (`projects.html`, `ProjectServlet.java`)
-  - Allow `Cancelled` in `ProjectServlet.saveProject()` (matching DB ENUM), add `Created` and `Cancelled` to `statusFilter`, return JSON error responses from `ProjectServlet`, and replace placeholder alert/table messages (*"Project saving is not connected yet..."*) with real server error messages and `401` login redirects.
+- [x] **Display Login Error Message on `?error=invalid`** *(Completed — `index.html`, `js/script.js`)*
+  - Parses `?error=invalid` in `js/script.js` and renders a clear styled alert inside `#formMessage` with `role="alert"`.
+- [x] **Fix Unclosed `<nav class="sidebar">` & Dead Sidebar Links in `estimates.html`** *(Completed — `estimates.html`)*
+  - Unified `estimates.html` into the shared `css/dashboard.css` ERP shell with all 9 sidebar module links.
+- [x] **Fix Unclosed `<div class="form-grid">` and Duplicate Empty Panel in `invoices.html`** *(Completed — `invoices.html`)*
+  - Closed `.form-grid` before `.form-actions`, removed stray empty `#allInvoicesPanel`, fixed error row `colspan="9"` -> `colspan="10"`, and removed dead unused `const invoice`.
+- [x] **Fix "Create Invoice" Button Not Resetting Edit Mode** *(Completed — `invoices.html`)*
+  - Added `resetInvoiceForm()` wired to `#newInvoiceBtn` and `#cancelInvoiceBtn` so Edit state (`currentEditingInvoiceId`), heading, date, and defaults always reset cleanly.
+- [x] **Return `409 Conflict` for Duplicate `invoice_number`** *(Completed — `InvoiceServlet.java`)*
+  - Added project existence validation (`400`), `SQLIntegrityConstraintViolationException` -> `409 Conflict` in both `doPost()` and `doPut()`, and a payment-ledger consistency check (`409`) preventing `paid_amount` from being set below recorded payments.
+- [x] **Reset BOQ Form When Switching to a Project Without Saved Estimates** *(Completed — `estimates.html`)*
+  - Clears `items`, `currentEstimateId`, and form fields, re-renders the empty BOQ table, and shows a non-blocking info banner.
+- [x] **Fix Project Error Responses, Status Mismatches & Outdated Error Messages** *(Completed — `projects.html`, `js/projects.js`, `ProjectServlet.java`)*
+  - Aligned all 6 DB ENUM statuses, standardized JSON error responses across `ProjectServlet`, added `401` login redirects, and replaced placeholder alert/table messages with real server feedback.
 
 ### P2 – Medium-Priority Bugs
-- [ ] **Add Date Order Validation Across Modules**
-  - Reject `expectedEndDate < startDate` in `ProjectServlet`, `validUntil < estimateDate` in `BOQServlet`, and `dueDate < invoiceDate` in `InvoiceServlet`.
-- [ ] **Fix `BOQServlet.doGet` Error Code on Invalid `estimateId`** (`BOQServlet.java:119`)
-  - Return `400 Bad Request` on `NumberFormatException` instead of `500`.
+- [ ] **Add Date Order Validation Across Remaining Modules**
+  - *(Completed for `ProjectServlet`: rejects `expectedEndDate < startDate` and `actualEndDate < startDate`.)*
+  - Remaining: reject `validUntil < estimateDate` in `BOQServlet`, and `dueDate < invoiceDate` in `InvoiceServlet`.
+- [x] **Fix `BOQServlet.doGet` Error Code on Invalid `estimateId`** *(Completed — `BOQServlet.java`)*
+  - Returns `400 Bad Request` on non-integer or `<= 0` `estimateId`.
 - [ ] **Set Explicit `BigDecimal` Scale & `RoundingMode.HALF_UP` in `BOQServlet`** (`BOQServlet.java:281-292`)
   - Match `DECIMAL(15,2)` database columns cleanly during contingency and GST calculations.
 - [ ] **Fix `estimates.html` `preparedBy` Field Mismatch** (`estimates.html:330-332`, `BOQServlet.java:314`)
@@ -56,17 +56,12 @@
 ## 2. Remaining Tasks on Partially Built Modules
 
 ### P1 – High Priority
-- [ ] **Dashboard Backend (`DashboardServlet` -> `GET /dashboard-data`)**
-  - Query live KPIs from `projects`, `invoices`, and `payments`: `activeProjects`, `completedProjects`, `totalProjectValue`, `pendingInvoices`, `pendingPayments`, `totalBilled`, `totalReceived`, `overdueAmount`.
-  - Return logged-in user's `fullName` and `role` from session so `dashboard.html` and `invoices.html` stop showing hardcoded `"BuildSync Admin"`.
-  - Return live project progress list, upcoming deadlines (`expected_end_date`), recent activity feed, and real chart series (replacing hardcoded Chart.js arrays in `dashboard.js` and wiring the `#costPeriod` filter).
-- [ ] **Complete Project Management CRUD (`projects.html`, `ProjectServlet.java`)**
-  - Add `PUT /projects-data` (edit project name, client, dates, `actual_end_date`, budget, status, description, `manager_id`).
-  - Add `DELETE /projects-data?id=...` with dependency checks (prevent or guard deletion if estimates/invoices/designs exist).
-  - Add Project Detail view showing linked client, manager, estimates, invoices, and payment totals.
-- [ ] **Build Dedicated Client Management Module (`clients.html`, `ClientServlet.java`)**
-  - Create `clients.html` (currently `404` from all sidebars).
-  - Expand `GET /clients-data` to return `email`, `phone`, `address`, `created_at`, and project count; add `PUT` (edit) and `DELETE` (with active-project check).
+- [x] **Dashboard Backend (`DashboardServlet` -> `GET /dashboard-data`)** *(Completed — `DashboardServlet.java`, `dashboard.html`, `js/dashboard.js`)*
+  - Implemented SQL-exact KPI aggregations (projects, clients, estimates, invoices, invoiced amount, payments received, outstanding, overdue), real Chart.js financial (`Last 6 Months` / `This Month`) & 6-status distribution charts, recent projects, upcoming active deadlines, recent invoices, and session user info.
+- [x] **Complete Project Management CRUD (`projects.html`, `js/projects.js`, `ProjectServlet.java`)** *(Completed)*
+  - Implemented `GET` (all + `?id=`), `POST`, `PUT` (full edit + quick status update), `DELETE` (with `409` dependency checks for `estimates`/`invoices`/`designs`), `GET /project-managers` for manager assignment, `actual_end_date`, real KPI summary cards, and Project Details modal.
+- [x] **Build Dedicated Client Management Module (`clients.html`, `js/clients.js`, `ClientServlet.java`)** *(Completed)*
+  - Created dedicated `clients.html` protected by `AuthFilter`, implemented `ClientServlet` (`GET` all + `?id=` with linked projects, `POST`, `PUT`, `DELETE` with `409` linked-project guard), email/phone validation, real KPI summary cards, search, and Details modal.
 - [ ] **Complete Estimation & BOQ Module (`estimates.html`, `BOQServlet.java`)**
   - Add list/selector of all estimates for a selected project (not only the latest one).
   - Add `DELETE /boq-data?estimateId=...` (checking `invoices.estimate_id` references first).
@@ -75,30 +70,25 @@
 - [ ] **Enhance Billing & Invoices (`invoices.html`, `InvoiceServlet.java`)**
   - Allow linking an invoice to an approved estimate (`invoices.estimate_id`, currently hardcoded `NULL`).
   - Add status filter dropdown and printable/PDF invoice view.
-  - Reconcile `invoices.paid_amount` with the `payments` ledger once Payment Management is implemented.
+  - *(Completed: transactional `invoices.paid_amount` reconciliation against `SUM(payments.amount)` enforced in `InvoiceServlet` and `PaymentServlet`.)*
 
 ---
 
 ## 3. Missing ERP Modules & Features
 
 ### P1 – High Priority
-- [ ] **Payment Management Module (`payments.html`, `PaymentServlet.java` -> `/payments-data`)**
-  - Record payments against `Issued` / `Partially Paid` / `Overdue` invoices (`payment_date`, `amount`, `payment_method`, `transaction_reference`, `notes`, `recorded_by`).
-  - Transactionally update `invoices.paid_amount` and automatically recalculate `invoices.status` (`Partially Paid` / `Paid`) when payments are added, edited, or reversed.
-  - Prevent overpayment (`paid_amount + new_payment > total_amount`).
-- [ ] **User Management & Role-Based Access Control (`users.html` / `settings.html`, `UserServlet.java`)**
-  - Admin UI/API to list users, create users (with BCrypt hashing), assign roles (`Admin`, `Manager`, `Design Engineer`, `Project Engineer`, `Purchase Staff`, `Accounts Staff`), activate/deactivate accounts, and reset passwords.
-  - Enforce RBAC in backend servlets/filters based on `session.getAttribute("role")` (e.g., only `Admin`/`Accounts Staff` manage invoices & payments; only `Admin` manages users; `Design Engineer` submits designs).
-  - Self-service profile & password change in `settings.html` (currently `404`).
+- [x] **Payment Management Module (`payments.html`, `js/payments.js`, `PaymentServlet.java` -> `/payments-data`)** *(Completed)*
+  - Records partial and full payments transactionally with row-level locking on `invoices`, updates `invoices.paid_amount` and `invoices.status` (`Partially Paid` / `Paid`), prevents overpayment (`400`) and duplicate transaction references (`409`), and supports details, filtering, and transactional reversals (`DELETE`).
+- [x] **User Management & Account Settings (`users.html`, `js/users.js`, `settings.html`, `UserServlet.java` -> `/users-data`)** *(Completed)*
+  - Implemented protected user directory & self-service settings: list/create/edit/activate/deactivate/delete users, BCrypt password hashing (`gensalt(12)`), role assignment across all 6 DB ENUM roles, search & filters, zero password-hash exposure, safety guards blocking self-deactivation/self-deletion (`400`), last active Admin removal/demotion (`409`), and FK-referenced deletion (`409`).
+- [ ] **Role-Based Access Control (RBAC) Enforcement** *(Optional post-presentation enhancement)*
+  - Enforce per-role permissions in backend servlets/filters based on `session.getAttribute("role")` once a role permission matrix is approved.
 
 ### P2 – Medium Priority
-- [ ] **Reports & Analytics Module (`reports.html`, `ReportServlet.java`)**
-  - Project financial summary (Budget vs Estimated Cost vs Billed vs Paid vs Outstanding).
-  - Overdue invoices / receivables aging report.
-  - Client-wise billing & payment report.
-  - CSV / print export for all reports.
-- [ ] **Design & Drawing Management Module (`designs.html`, `DesignServlet.java`)**
-  - Leverage existing `designs` table: upload/store engineering drawings safely outside webroot (with MIME/extension/size validation), track versions, and manage review workflow (`Draft` -> `Submitted` -> `Under Review` -> `Revision Required` / `Approved` / `Rejected`).
+- [x] **Reports & Analytics Module (`reports.html`, `js/reports.js`, `ReportServlet.java` -> `/reports-data`)** *(Completed)*
+  - Implemented all 6 real-time SQL reports (`project-summary`, `project-status`, `client-projects`, `invoices`, `payments`, `outstanding`) with date/status/method/search filters, summary totals, print view, and server-side CSV export (`format=csv`).
+- [x] **Design & Drawing Management Module (`designs.html`, `js/designs.js`, `DesignServlet.java` -> `/designs-data`)** *(Completed)*
+  - Implemented protected Design Management CRUD + View Details modal linked to existing `projects` & `clients`, version & file-path tracking, submitter/reviewer assignment, all 6 DB ENUM review statuses, live KPIs, and search/project/status filters. *(Binary multipart file upload remains an optional future enhancement.)*
 - [ ] **Activity / Audit Logging**
   - Add an `activity_logs` table (via a separate migration SQL script) and record key create/update/delete/approval actions to power Dashboard "Recent Activity" and audit trails.
 - [ ] **Login Quality-of-Life Features**
@@ -110,9 +100,8 @@
 ## 4. Technical & Architectural Improvements
 
 ### P2 – Medium Priority
-- [ ] **Standardize Frontend Layout & Navigation**
-  - Unify `projects.html` and `estimates.html` with the shared `dashboard.css` sidebar/topbar, consistent navigation links, and working Logout/Profile menus.
-  - Extract inline JavaScript from `projects.html`, `estimates.html`, and `invoices.html` into dedicated `src/main/webapp/js/*.js` files.
+- [x] **Standardize Frontend Layout & Navigation Across All Pages** *(Completed)*
+  - All 10 protected pages (`dashboard.html`, `projects.html`, `clients.html`, `designs.html`, `estimates.html`, `invoices.html`, `payments.html`, `reports.html`, `users.html`, `settings.html`) now share `css/dashboard.css` and unified 9-module sidebar + profile/settings/logout navigation with zero `404` links. *(Extracting inline JS from `estimates.html` and `invoices.html` into external files remains an optional cleanup.)*
 - [ ] **Add Service / DAO Layer & Shared Response Utility**
   - Separate SQL/JDBC logic (`dao/`) and validation (`service/`) from HTTP servlets (`controller/`).
   - Standardize all API error responses as JSON (`{ "error": "...", "message": "..." }`) across every servlet.

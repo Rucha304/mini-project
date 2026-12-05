@@ -1,9 +1,10 @@
+let financialChartInstance = null;
+let statusChartInstance = null;
 
 document.addEventListener("DOMContentLoaded", function () {
 
     // CURRENT DATE
     const dateElement = document.getElementById("currentDate");
-
     if (dateElement) {
         dateElement.textContent = new Date().toLocaleDateString("en-IN", {
             weekday: "long",
@@ -16,215 +17,256 @@ document.addEventListener("DOMContentLoaded", function () {
     // SIDEBAR TOGGLE
     const menuToggle = document.getElementById("menuToggle");
     const sidebar = document.getElementById("sidebar");
-
-    menuToggle.addEventListener("click", function () {
-        sidebar.classList.toggle("open");
-    });
+    if (menuToggle && sidebar) {
+        menuToggle.addEventListener("click", function () {
+            sidebar.classList.toggle("open");
+        });
+    }
 
     // PROFILE DROPDOWN
     const profileToggle = document.getElementById("profileToggle");
     const profileDropdown = document.getElementById("profileDropdown");
+    if (profileToggle && profileDropdown) {
+        profileToggle.addEventListener("click", function () {
+            profileDropdown.classList.toggle("show");
+        });
 
-    profileToggle.addEventListener("click", function () {
-        profileDropdown.classList.toggle("show");
-    });
-
-    document.addEventListener("click", function (event) {
-        if (!event.target.closest(".profile-section")) {
-            profileDropdown.classList.remove("show");
-        }
-    });
+        document.addEventListener("click", function (event) {
+            if (!event.target.closest(".profile-section")) {
+                profileDropdown.classList.remove("show");
+            }
+        });
+    }
 
     // LOGOUT
-    document.getElementById("logoutButton").addEventListener("click", function () {
-        window.location.href = "logout";
-    });
-
-    // PROJECT PROGRESS CHART
-    const costCanvas = document.getElementById("costChart");
-
-    if (costCanvas) {
-        new Chart(costCanvas, {
-            type: "bar",
-            data: {
-                labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
-                datasets: [
-                    {
-                        label: "Estimated Cost (₹)",
-                        data: [20, 25, 35, 30, 40, 45],
-                        backgroundColor: "#08a6b2",
-                        borderRadius: 3
-                    },
-                    {
-                        label: "Actual Cost (₹)",
-                        data: [15, 18, 25, 27, 33, 37],
-                        backgroundColor: "#b8c4d0",
-                        borderRadius: 3
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: "top",
-                        labels: {
-                            boxWidth: 10,
-                            font: { size: 10 }
-                        }
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: {
-                            font: { size: 9 }
-                        }
-                    },
-                    x: {
-                        ticks: {
-                            font: { size: 9 }
-                        }
-                    }
-                }
-            }
+    const logoutBtn = document.getElementById("logoutButton");
+    if (logoutBtn) {
+        logoutBtn.addEventListener("click", function () {
+            window.location.href = "logout";
         });
     }
 
-    // PROJECT COST STATUS CHART
-    const costStatusCanvas = document.getElementById("projectCostChart");
-
-    if (costStatusCanvas) {
-        new Chart(costStatusCanvas, {
-            type: "doughnut",
-            data: {
-                labels: [
-                    "Estimated Cost",
-                    "Actual Cost",
-                    "Billed Amount",
-                    "Pending Invoices"
-                ],
-                datasets: [{
-                    data: [42, 31, 36, 11],
-                    backgroundColor: [
-                        "#08a6b2",
-                        "#ff9f1c",
-                        "#f25475",
-                        "#3988e8"
-                    ],
-                    borderWidth: 2,
-                    borderColor: "#ffffff"
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: "62%",
-                plugins: {
-                    legend: {
-                        position: "bottom",
-                        labels: {
-                            boxWidth: 10,
-                            font: { size: 9 }
-                        }
-                    }
-                }
-            }
-        });
-    }
-
-    // DASHBOARD SEARCH
+    // DASHBOARD SIDEBAR SEARCH
     const searchInput = document.getElementById("globalSearch");
-
-    searchInput.addEventListener("input", function () {
-        const searchValue = this.value.toLowerCase();
-
-        document.querySelectorAll(".menu-item").forEach(function (item) {
-            const text = item.textContent.toLowerCase();
-            item.style.opacity =
-                text.includes(searchValue) || searchValue === "" ? "1" : "0.35";
+    if (searchInput) {
+        searchInput.addEventListener("input", function () {
+            const searchValue = this.value.toLowerCase();
+            document.querySelectorAll(".menu-item").forEach(function (item) {
+                const text = item.textContent.toLowerCase();
+                item.style.opacity =
+                    text.includes(searchValue) || searchValue === "" ? "1" : "0.35";
+            });
         });
-    });
+    }
 
-    // LOAD DASHBOARD DATA
-    loadDashboardData();
+    // PERIOD SELECTOR FOR FINANCIAL CHART
+    const costPeriod = document.getElementById("costPeriod");
+    if (costPeriod) {
+        costPeriod.addEventListener("change", function () {
+            loadDashboardData(this.value);
+        });
+    }
 
+    // LOAD LIVE DASHBOARD DATA
+    loadDashboardData(costPeriod ? costPeriod.value : "year");
 });
 
+function formatCurrency(value) {
+    return "₹ " + Number(value || 0).toLocaleString("en-IN", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+    });
+}
 
-// LOAD DATA FROM JAVA SERVLET
-async function loadDashboardData() {
-
+async function loadDashboardData(period = "year") {
     try {
-        const response = await fetch("dashboard-data");
+        const response = await fetch("dashboard-data?period=" + encodeURIComponent(period), {
+            credentials: "same-origin"
+        });
+
+        if (response.status === 401) {
+            window.location.href = "index.html";
+            return;
+        }
 
         if (!response.ok) {
-            throw new Error("Dashboard data could not be loaded");
+            throw new Error("Dashboard data could not be loaded.");
         }
 
         const data = await response.json();
 
-        document.getElementById("activeProjects").textContent =
-            data.activeProjects ?? 0;
-
-        document.getElementById("completedProjects").textContent =
-            data.completedProjects ?? 0;
-
-        document.getElementById("totalProjectValue").textContent =
-            "₹ " + Number(data.totalProjectValue ?? 0).toLocaleString("en-IN");
-
-        document.getElementById("pendingInvoices").textContent =
-            data.pendingInvoices ?? 0;
-
-        document.getElementById("pendingPayments").textContent =
-            "₹ " + Number(data.pendingPayments ?? 0).toLocaleString("en-IN");
-
-        document.getElementById("totalBilled").textContent =
-            "₹ " + Number(data.totalBilled ?? 0).toLocaleString("en-IN");
-
-        document.getElementById("totalReceived").textContent =
-            "₹ " + Number(data.totalReceived ?? 0).toLocaleString("en-IN");
-
-        document.getElementById("paymentPending").textContent =
-            "₹ " + Number(data.pendingPayments ?? 0).toLocaleString("en-IN");
-
-        document.getElementById("overdueAmount").textContent =
-            "₹ " + Number(data.overdueAmount ?? 0).toLocaleString("en-IN");
+        // KPI CARDS & FINANCIAL SUMMARY
+        setText("totalProjects", data.totalProjects ?? 0);
+        setText("activeProjects", data.activeProjects ?? 0);
+        setText("completedProjects", data.completedProjects ?? 0);
+        setText("totalClients", data.totalClients ?? 0);
+        setText("totalEstimates", data.totalEstimates ?? 0);
+        setText("totalInvoices", data.totalInvoices ?? 0);
+        setText("pendingInvoices", data.pendingInvoices ?? 0);
+        setText("totalProjectValue", formatCurrency(data.totalProjectValue));
+        setText("totalBilled", formatCurrency(data.totalBilled));
+        setText("totalReceived", formatCurrency(data.totalPaymentsReceived ?? data.totalReceived));
+        setText("pendingPayments", formatCurrency(data.outstandingAmount ?? data.pendingPayments));
+        setText("paymentPending", formatCurrency(data.outstandingAmount ?? data.pendingPayments));
+        setText("overdueAmount", formatCurrency(data.overdueAmount));
 
         if (data.fullName) {
-            document.getElementById("userName").textContent = data.fullName;
-            document.getElementById("welcomeName").textContent =
-                data.fullName.split(" ")[0];
+            setText("userName", data.fullName);
+            setText("welcomeName", data.fullName.split(" ")[0]);
         }
 
         if (data.role) {
-            document.getElementById("userRole").textContent = data.role;
+            setText("userRole", data.role);
         }
 
-        displayProjectProgress(data.projects || []);
+        renderFinancialChart(data.financialChart || {});
+        renderProjectStatusChart(data.projectStatusDistribution || {});
+        displayRecentProjects(data.recentProjects || data.projects || []);
         displayDeadlines(data.deadlines || []);
-        displayActivities(data.activities || []);
+        displayRecentInvoices(data.recentInvoices || []);
 
     } catch (error) {
         console.error("Dashboard loading error:", error);
 
-        document.getElementById("projectProgressList").innerHTML =
-            '<p class="empty-message">Dashboard data is not connected yet.</p>';
+        const progressList = document.getElementById("projectProgressList");
+        if (progressList) {
+            progressList.innerHTML =
+                '<p class="empty-message">Unable to load dashboard data right now.</p>';
+        }
 
-        document.getElementById("deadlineTable").innerHTML =
-            '<tr><td colspan="4">Dashboard data is not connected yet.</td></tr>';
+        const deadlineTable = document.getElementById("deadlineTable");
+        if (deadlineTable) {
+            deadlineTable.innerHTML =
+                '<tr><td colspan="4">Unable to load project deadlines.</td></tr>';
+        }
 
-        document.getElementById("activityList").innerHTML =
-            '<p class="empty-message">No activity data available.</p>';
+        const invoicesList = document.getElementById("recentInvoicesList");
+        if (invoicesList) {
+            invoicesList.innerHTML =
+                '<p class="empty-message">Unable to load recent invoices.</p>';
+        }
     }
 }
 
+function setText(id, value) {
+    const el = document.getElementById(id);
+    if (el) {
+        el.textContent = value;
+    }
+}
 
-// DISPLAY PROJECT PROGRESS
-function displayProjectProgress(projects) {
+function renderFinancialChart(chartData) {
+    const canvas = document.getElementById("costChart");
+    if (!canvas || typeof Chart === "undefined") {
+        return;
+    }
 
+    if (financialChartInstance) {
+        financialChartInstance.destroy();
+    }
+
+    const labels = Array.isArray(chartData.labels) ? chartData.labels : [];
+    const invoiced = Array.isArray(chartData.invoiced) ? chartData.invoiced.map(Number) : [];
+    const received = Array.isArray(chartData.received) ? chartData.received.map(Number) : [];
+
+    financialChartInstance = new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: "Invoiced (₹)",
+                    data: invoiced,
+                    backgroundColor: "#08a6b2",
+                    borderRadius: 3
+                },
+                {
+                    label: "Payments Received (₹)",
+                    data: received,
+                    backgroundColor: "#32c48d",
+                    borderRadius: 3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: "top",
+                    labels: {
+                        boxWidth: 10,
+                        font: { size: 10 }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { font: { size: 9 } }
+                },
+                x: {
+                    ticks: { font: { size: 9 } }
+                }
+            }
+        }
+    });
+}
+
+function renderProjectStatusChart(distribution) {
+    const canvas = document.getElementById("projectCostChart");
+    if (!canvas || typeof Chart === "undefined") {
+        return;
+    }
+
+    if (statusChartInstance) {
+        statusChartInstance.destroy();
+    }
+
+    const statuses = [
+        "Created",
+        "Planning",
+        "In Progress",
+        "On Hold",
+        "Completed",
+        "Cancelled"
+    ];
+    const counts = statuses.map(s => Number(distribution[s] || 0));
+    const hasAny = counts.some(c => c > 0);
+
+    statusChartInstance = new Chart(canvas, {
+        type: "doughnut",
+        data: {
+            labels: hasAny ? statuses : ["No Projects"],
+            datasets: [{
+                data: hasAny ? counts : [1],
+                backgroundColor: hasAny
+                    ? ["#9aa5b1", "#3988e8", "#08a6b2", "#ff9f1c", "#32c48d", "#9b6bc2"]
+                    : ["#e4e9ef"],
+                borderWidth: 2,
+                borderColor: "#ffffff"
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "62%",
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        boxWidth: 10,
+                        font: { size: 9 }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function displayRecentProjects(projects) {
     const container = document.getElementById("projectProgressList");
+    if (!container) return;
 
     if (!projects.length) {
         container.innerHTML =
@@ -233,13 +275,11 @@ function displayProjectProgress(projects) {
     }
 
     container.innerHTML = projects.slice(0, 5).map(project => {
-
         const progress = Math.max(0, Math.min(100, Number(project.progress || 0)));
-
         return `
             <div class="progress-item">
                 <div class="progress-label">
-                    <span>${escapeHTML(project.projectName)}</span>
+                    <span>${escapeHTML(project.projectName)} <small style="color:#65758b;">(${escapeHTML(project.status)})</small></span>
                     <strong>${progress}%</strong>
                 </div>
                 <div class="progress-track">
@@ -250,15 +290,13 @@ function displayProjectProgress(projects) {
     }).join("");
 }
 
-
-// DISPLAY PROJECT DEADLINES
 function displayDeadlines(projects) {
-
     const tbody = document.getElementById("deadlineTable");
+    if (!tbody) return;
 
     if (!projects.length) {
         tbody.innerHTML =
-            '<tr><td colspan="4">No upcoming deadlines.</td></tr>';
+            '<tr><td colspan="4">No upcoming active deadlines.</td></tr>';
         return;
     }
 
@@ -272,36 +310,31 @@ function displayDeadlines(projects) {
     `).join("");
 }
 
+function displayRecentInvoices(invoices) {
+    const container = document.getElementById("recentInvoicesList");
+    if (!container) return;
 
-// DISPLAY RECENT ACTIVITIES
-function displayActivities(activities) {
-
-    const container = document.getElementById("activityList");
-
-    if (!activities.length) {
+    if (!invoices.length) {
         container.innerHTML =
-            '<p class="empty-message">No recent activities.</p>';
+            '<p class="empty-message">No invoices recorded yet.</p>';
         return;
     }
 
-    container.innerHTML = activities.slice(0, 5).map(activity => `
+    container.innerHTML = invoices.slice(0, 5).map(inv => `
         <div class="activity-item">
             <div class="activity-icon">
-                <i class="bi bi-clock-history"></i>
+                <i class="bi bi-receipt"></i>
             </div>
             <div class="activity-text">
-                ${escapeHTML(activity.description)}
-                <small>${escapeHTML(activity.userName || "System")}</small>
+                <strong>${escapeHTML(inv.invoiceNumber)}</strong> — ${escapeHTML(inv.projectName)}
+                <small>${escapeHTML(inv.clientName)} • ${escapeHTML(inv.status)} • Balance: ${formatCurrency(inv.balance)}</small>
             </div>
-            <span class="activity-time">${escapeHTML(activity.time || "")}</span>
+            <span class="activity-time">${formatCurrency(inv.totalAmount)}</span>
         </div>
     `).join("");
 }
 
-
-// SAFELY DISPLAY TEXT FROM DATABASE
 function escapeHTML(value) {
-
     return String(value ?? "").replace(/[&<>"']/g, function (character) {
         return {
             "&": "&amp;",

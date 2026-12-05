@@ -58,11 +58,12 @@ public class LoginServlet extends HttpServlet {
                         HttpSession session = request.getSession();
                         request.changeSessionId();
 
+                        long nowNano = System.nanoTime();
                         session.setAttribute("userId", rs.getInt("user_id"));
                         session.setAttribute("fullName", rs.getString("full_name"));
                         session.setAttribute("role", rs.getString("role"));
-                        System.out.println("LOGIN SESSION ID: " + session.getId());
-System.out.println("LOGIN USER ID: " + session.getAttribute("userId"));
+                        session.setAttribute("authNano", nowNano);
+                        session.setAttribute("lastStatusCheckNano", nowNano);
 
                         response.sendRedirect(
                             request.getContextPath() + "/dashboard.html"

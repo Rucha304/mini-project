@@ -310,6 +310,12 @@
                 <i class="bi bi-chevron-right arrow"></i>
             </a>
 
+            <a href="designs.html" class="menu-item">
+                <i class="bi bi-compass"></i>
+                <span>Designs</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
+
             <a href="estimates.html" class="menu-item">
                 <i class="bi bi-file-earmark-text"></i>
                 <span>BOQ / Estimation</span>
@@ -325,6 +331,18 @@
             <a href="payments.html" class="menu-item">
                 <i class="bi bi-currency-exchange"></i>
                 <span>Payments</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
+
+            <a href="reports.html" class="menu-item">
+                <i class="bi bi-bar-chart-line"></i>
+                <span>Reports</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
+
+            <a href="users.html" class="menu-item">
+                <i class="bi bi-person-gear"></i>
+                <span>Users</span>
                 <i class="bi bi-chevron-right arrow"></i>
             </a>
 
@@ -488,10 +506,12 @@
              </div>
 
 <div class="form-group">
-    <label>Paid Amount (₹) *</label>
+    <label>Paid Amount (₹) <small style="font-weight:400;color:#65758b;">(Synced from Payments)</small></label>
     <input type="number" class="form-control"
            id="paidAmount" min="0" step="0.01"
-           value="0" placeholder="Enter paid amount" required>
+           value="0" readonly
+           style="background:#f7f9fb;cursor:not-allowed;"
+           title="Paid amount is synchronized automatically from the Payments module">
 </div>
 
 <div class="form-group">
@@ -506,8 +526,7 @@
     </select>
 </div>
 
-
-            
+                    </div>
 
                     <div class="form-actions">
                         <button type="submit" class="primary-btn">
@@ -527,7 +546,6 @@
 
             <!-- INVOICE TABLE -->
             <div class="invoice-panel">
-                <div class="invoice-panel" id="allInvoicesPanel"></div>
 
                 <div class="panel-heading">
                     <h2>All Invoices</h2>
@@ -622,19 +640,8 @@ document.getElementById("logoutButton").addEventListener("click", () => {
 document.getElementById("invoiceDate").value =
     new Date().toISOString().split("T")[0];
 
-// CREATE FORM VISIBILITY
-document.getElementById("newInvoiceBtn").addEventListener("click", () => {
-    document.getElementById("invoiceForm").classList.add("show");
-
-    document.getElementById("invoiceForm").scrollIntoView({
-        behavior: "smooth"
-    });
-});
-document.getElementById("cancelInvoiceBtn").addEventListener("click", () => {
-    document.getElementById("invoiceForm").classList.remove("show");
-
+function resetInvoiceForm() {
     document.getElementById("createInvoiceForm").reset();
-
     currentEditingInvoiceId = null;
 
     document.querySelector("#invoiceForm .panel-heading h2")
@@ -645,6 +652,21 @@ document.getElementById("cancelInvoiceBtn").addEventListener("click", () => {
 
     document.getElementById("paidAmount").value = 0;
     document.getElementById("status").value = "Draft";
+    document.getElementById("formMessage").textContent = "";
+}
+
+// CREATE FORM VISIBILITY
+document.getElementById("newInvoiceBtn").addEventListener("click", () => {
+    resetInvoiceForm();
+    document.getElementById("invoiceForm").classList.add("show");
+
+    document.getElementById("invoiceForm").scrollIntoView({
+        behavior: "smooth"
+    });
+});
+document.getElementById("cancelInvoiceBtn").addEventListener("click", () => {
+    document.getElementById("invoiceForm").classList.remove("show");
+    resetInvoiceForm();
 });
 // LOAD PROJECTS
 async function loadProjects() {
@@ -653,6 +675,10 @@ async function loadProjects() {
             credentials: "same-origin"
         });
 
+        if (response.status === 401) {
+            window.location.href = "index.html";
+            return;
+        }
         if (!response.ok) throw new Error("Projects could not be loaded.");
 
         const projects = await response.json();
@@ -680,6 +706,10 @@ async function loadInvoices() {
             credentials: "same-origin"
         });
 
+        if (response.status === 401) {
+            window.location.href = "index.html";
+            return;
+        }
         if (!response.ok) {
             throw new Error("Invoice data could not be retrieved. HTTP " +
                 response.status);
@@ -695,7 +725,7 @@ async function loadInvoices() {
 
         tbody.innerHTML = `
             <tr>
-                <td colspan="9" class="empty-state">
+                <td colspan="10" class="empty-state">
                     Unable to load invoices. Please check your login and backend.
                 </td>
             </tr>
@@ -823,6 +853,8 @@ function editInvoice(invoiceId) {
     document.getElementById("status").value =
         invoice.status || "Draft";
 
+    document.getElementById("formMessage").textContent = "";
+
     document.getElementById("invoiceForm").scrollIntoView({
         behavior: "smooth"
     });
@@ -883,15 +915,8 @@ document.getElementById("createInvoiceForm").addEventListener("submit",
         event.preventDefault();
 
         const message = document.getElementById("formMessage");
+        message.style.color = "#65758b";
         message.textContent = "Saving invoice...";
-
-        const invoice = {
-            invoiceNumber: document.getElementById("invoiceNumber").value.trim(),
-            projectId: Number(document.getElementById("projectId").value),
-            invoiceDate: document.getElementById("invoiceDate").value,
-            dueDate: document.getElementById("dueDate").value,
-            totalAmount: Number(document.getElementById("totalAmount").value)
-        };
 
         try {
             const response = await fetch("invoices-data", {
@@ -901,16 +926,21 @@ document.getElementById("createInvoiceForm").addEventListener("submit",
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
-    invoiceId: currentEditingInvoiceId,
-    invoiceNumber: document.getElementById("invoiceNumber").value.trim(),
-    projectId: Number(document.getElementById("projectId").value),
-    invoiceDate: document.getElementById("invoiceDate").value,
-    dueDate: document.getElementById("dueDate").value,
-    totalAmount: Number(document.getElementById("totalAmount").value),
-    paidAmount: Number(document.getElementById("paidAmount").value),
-    status: document.getElementById("status").value
-})
+                    invoiceId: currentEditingInvoiceId,
+                    invoiceNumber: document.getElementById("invoiceNumber").value.trim(),
+                    projectId: Number(document.getElementById("projectId").value),
+                    invoiceDate: document.getElementById("invoiceDate").value,
+                    dueDate: document.getElementById("dueDate").value,
+                    totalAmount: Number(document.getElementById("totalAmount").value),
+                    paidAmount: Number(document.getElementById("paidAmount").value),
+                    status: document.getElementById("status").value
+                })
             });
+
+            if (response.status === 401) {
+                window.location.href = "index.html";
+                return;
+            }
 
             const result = await response.json();
 
@@ -961,5 +991,6 @@ loadInvoices();
 
 </script>
 
+<script src="js/topbar-profile.js"></script>
 </body>
 </html>

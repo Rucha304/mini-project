@@ -48,6 +48,12 @@
                 <i class="bi bi-chevron-right arrow"></i>
             </a>
 
+            <a href="designs.html" class="menu-item">
+                <i class="bi bi-compass"></i>
+                <span>Designs</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
+
             <a href="estimates.html" class="menu-item">
                 <i class="bi bi-file-earmark-text"></i>
                 <span>BOQ / Estimation</span>
@@ -68,7 +74,17 @@
                 <i class="bi bi-chevron-right arrow"></i>
             </a>
 
-           
+            <a href="reports.html" class="menu-item">
+                <i class="bi bi-bar-chart-line"></i>
+                <span>Reports</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
+
+            <a href="users.html" class="menu-item">
+                <i class="bi bi-person-gear"></i>
+                <span>Users</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
 
         </nav>
 
@@ -101,18 +117,6 @@
             </div>
 
             <div class="topbar-right">
-
-                <button class="icon-button notification-button"
-                        title="Notifications">
-                    <i class="bi bi-bell"></i>
-                    <span class="notification-count">5</span>
-                </button>
-
-                <button class="icon-button notification-button"
-                        title="Messages">
-                    <i class="bi bi-envelope"></i>
-                    <span class="notification-count">3</span>
-                </button>
 
                 <div class="profile-section">
                     <div class="profile-avatar">
@@ -167,31 +171,31 @@
                         <i class="bi bi-folder2-open"></i>
                     </div>
                     <div class="stat-info">
-                        <p>Active Projects</p>
-                        <h2 id="activeProjects">0</h2>
-                        <small>Currently in progress</small>
+                        <p>Total Projects</p>
+                        <h2 id="totalProjects">0</h2>
+                        <small><span id="activeProjects">0</span> active • <span id="completedProjects">0</span> completed</small>
                     </div>
                 </div>
 
                 <div class="stat-card">
                     <div class="stat-icon green">
-                        <i class="bi bi-clipboard-check"></i>
+                        <i class="bi bi-people"></i>
                     </div>
                     <div class="stat-info">
-                        <p>Projects Completed</p>
-                        <h2 id="completedProjects">0</h2>
-                        <small>Successfully completed</small>
+                        <p>Total Clients</p>
+                        <h2 id="totalClients">0</h2>
+                        <small>Registered clients</small>
                     </div>
                 </div>
 
                 <div class="stat-card">
                     <div class="stat-icon blue">
-                        <i class="bi bi-currency-rupee"></i>
+                        <i class="bi bi-file-earmark-text"></i>
                     </div>
                     <div class="stat-info">
-                        <p>Total Project Value</p>
-                        <h2 id="totalProjectValue">₹ 0</h2>
-                        <small>Combined project budgets</small>
+                        <p>Total Estimates</p>
+                        <h2 id="totalEstimates">0</h2>
+                        <small>BOQ estimates created</small>
                     </div>
                 </div>
 
@@ -200,9 +204,9 @@
                         <i class="bi bi-receipt"></i>
                     </div>
                     <div class="stat-info">
-                        <p>Pending Invoices</p>
-                        <h2 id="pendingInvoices">0</h2>
-                        <small>Awaiting full payment</small>
+                        <p>Total Invoices</p>
+                        <h2 id="totalInvoices">0</h2>
+                        <small><span id="pendingInvoices">0</span> awaiting full payment</small>
                     </div>
                 </div>
 
@@ -211,9 +215,9 @@
                         <i class="bi bi-wallet2"></i>
                     </div>
                     <div class="stat-info">
-                        <p>Pending Payments</p>
+                        <p>Outstanding Amount</p>
                         <h2 id="pendingPayments">₹ 0</h2>
-                        <small>Outstanding balance</small>
+                        <small>Unpaid invoice balance</small>
                     </div>
                 </div>
 
@@ -225,7 +229,7 @@
 
                 <div class="panel progress-panel">
                     <div class="panel-heading">
-                        <h3>Project Progress Overview</h3>
+                        <h3>Recent Projects</h3>
                         <a href="projects.html">View All</a>
                     </div>
 
@@ -237,9 +241,9 @@
 
                 <div class="panel chart-panel">
                     <div class="panel-heading">
-                        <h3>Estimated Cost vs Actual Cost</h3>
+                        <h3>Invoiced vs Payments Received</h3>
                         <select id="costPeriod">
-                            <option value="year">This Year</option>
+                            <option value="year">Last 6 Months</option>
                             <option value="month">This Month</option>
                         </select>
                     </div>
@@ -252,7 +256,7 @@
 
                 <div class="panel chart-panel">
                     <div class="panel-heading">
-                        <h3>Project Cost Status</h3>
+                        <h3>Project Status Distribution</h3>
                     </div>
 
                     <div class="chart-container">
@@ -294,34 +298,39 @@
 
                 <div class="panel">
                     <div class="panel-heading">
-                        <h3>Recent Activity</h3>
-                        <a href="reports.html">View All</a>
+                        <h3>Recent Invoices</h3>
+                        <a href="invoices.html">View All</a>
                     </div>
 
-                    <div class="activity-list" id="activityList">
-                        <p class="empty-message">Loading activities...</p>
+                    <div class="activity-list" id="recentInvoicesList">
+                        <p class="empty-message">Loading recent invoices...</p>
                     </div>
                 </div>
 
 
                 <div class="panel payment-panel">
                     <div class="panel-heading">
-                        <h3>Payments Summary</h3>
-                        <a href="payments.html">View All</a>
+                        <h3>Financial Summary</h3>
+                        <a href="reports.html">View Reports</a>
                     </div>
 
                     <div class="payment-row">
-                        <span>Total Billed Amount</span>
+                        <span>Total Project Value</span>
+                        <strong id="totalProjectValue">₹ 0</strong>
+                    </div>
+
+                    <div class="payment-row">
+                        <span>Total Invoiced Amount</span>
                         <strong id="totalBilled">₹ 0</strong>
                     </div>
 
                     <div class="payment-row">
-                        <span>Total Received Amount</span>
+                        <span>Total Payments Received</span>
                         <strong class="success-text" id="totalReceived">₹ 0</strong>
                     </div>
 
                     <div class="payment-row">
-                        <span>Pending Payments</span>
+                        <span>Outstanding Amount</span>
                         <strong id="paymentPending">₹ 0</strong>
                     </div>
 
@@ -347,7 +356,7 @@
 
 </div>
 
-<script src="js/dashboard.js"></script>
+<script src="js/dashboard.js?v=2"></script>
 
 </body>
 </html>

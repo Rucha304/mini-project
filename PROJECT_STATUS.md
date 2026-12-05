@@ -2,7 +2,7 @@
 
 > **Repository:** `Rucha304/mini-project` (branch `main`)
 > **Audit Basis:** Direct inspection of all source files, `pom.xml`, `buildsync_db.sql`, and live read-only runtime verification against Apache Tomcat 9.
-> **Last Updated:** 2026-12-05
+> **Last Updated:** 2026-12-06
 
 ---
 
@@ -10,10 +10,10 @@
 
 **BuildSync** is a web-based Construction Project Management ERP System designed to manage engineering projects, clients, designs, BOQ/cost estimations, billing/invoices, payments, reports, and users.
 
-At its current stage, BuildSync is an **early-to-mid MVP**:
-- Core infrastructure (Maven WAR build, portable JDBC connectivity, BCrypt login/session creation) is operational.
-- **Projects (Create/Read)**, **Clients (Create/List via modal)**, **BOQ/Estimation (Create/Load Latest/CSV Export)**, and **Billing & Invoices (Full CRUD)** are connected to the database and working at runtime.
-- **Dashboard data**, **dedicated Clients page**, **Payments**, **Designs**, **Reports**, **User Management**, **Settings**, and **Role-Based Access Control (RBAC)** are **not yet implemented**.
+At its current stage, **all core BuildSync ERP modules are implemented, integrated, and presentation-ready end-to-end**:
+- Core infrastructure (Maven WAR build under Java 17, portable JDBC connectivity, BCrypt login/logout, visible invalid-login feedback, and `AuthFilter` session protection across all 10 protected pages and 10 data APIs) is operational.
+- **Dashboard**, **Project Management**, **Client Management**, **Design Management**, **BOQ / Estimation**, **Billing & Invoices**, **Payment Management**, **Reports & CSV Export**, **User Management**, and **Account Settings** are all connected to `buildsync_db`, share a unified responsive ERP shell (`css/dashboard.css`) with consistent 9-module sidebar navigation and zero `404` links, and pass live Tomcat 9 API and browser verification with zero console errors.
+- Optional future enhancements (Role-Based Access Control enforcement per servlet, binary file upload for designs, HikariCP connection pooling, automated JUnit tests, and activity audit logs) are tracked in `TASKS.md`.
 
 ---
 
@@ -49,9 +49,15 @@ mini-project/
     │   ├── controller/
     │   │   ├── LoginServlet.java          # POST /login
     │   │   ├── LogoutServlet.java         # GET/POST /logout
-    │   │   ├── ProjectServlet.java        # GET/POST /projects-data, /clients-data
-    │   │   ├── BOQServlet.java            # GET/POST /boq-data
-    │   │   └── InvoiceServlet.java        # GET/POST/PUT/DELETE /invoices-data
+    │   │   ├── DashboardServlet.java      # GET /dashboard-data
+    │   │   ├── ProjectServlet.java        # GET/POST/PUT/DELETE /projects-data, GET /project-managers
+    │   │   ├── ClientServlet.java         # GET/POST/PUT/DELETE /clients-data
+    │   │   ├── DesignServlet.java         # GET/POST/PUT/DELETE /designs-data
+    │   │   ├── BOQServlet.java            # GET/POST/PUT /boq-data
+    │   │   ├── InvoiceServlet.java        # GET/POST/PUT/DELETE /invoices-data
+    │   │   ├── PaymentServlet.java        # GET/POST/DELETE /payments-data
+    │   │   ├── ReportServlet.java         # GET /reports-data (JSON & CSV)
+    │   │   └── UserServlet.java           # GET/POST/PUT/DELETE /users-data (safe profile & BCrypt)
     │   ├── database/
     │   │   └── DBConnection.java          # Portable JDBC configuration loader
     │   ├── filter/
@@ -62,17 +68,30 @@ mini-project/
     ├── resources/
     │   └── db.properties.example          # Template for local gitignored db.local.properties
     └── webapp/
-        ├── index.html                     # Login page
-        ├── dashboard.html                 # Admin dashboard UI (static/unconnected data)
-        ├── projects.html                  # Project Management + inline New Client modal
-        ├── estimates.html                 # Estimation & BOQ editor
+        ├── index.html                     # Login page (with invalid-login alert feedback)
+        ├── dashboard.html                 # Live KPI Dashboard, real charts, recent projects/invoices
+        ├── projects.html                  # Project Management (full CRUD, details, manager assignment, quick client modal)
+        ├── clients.html                   # Client Management (full CRUD, details, linked projects)
+        ├── designs.html                   # Design Management (full CRUD, details, project links, 6 approval statuses)
+        ├── estimates.html                 # Estimation & BOQ editor (unified ERP layout)
         ├── invoices.html                  # Billing & Invoices management
+        ├── payments.html                  # Payment Management (record/view/reverse payments, invoice balance sync)
+        ├── reports.html                   # Reports & Analytics (6 reports, date/status/search filters, CSV export)
+        ├── users.html                     # User Management (CRUD, roles, activate/deactivate, safety guards)
+        ├── settings.html                  # Account Settings (current user profile & password update)
         ├── css/
         │   ├── style.css                  # Login page styling
-        │   └── dashboard.css              # Shared dashboard/invoice layout styling
+        │   └── dashboard.css              # Shared ERP layout styling
         ├── js/
-        │   ├── script.js                  # Login password visibility toggle
-        │   └── dashboard.js               # Dashboard UI interactions, dummy charts, fetch /dashboard-data
+        │   ├── script.js                  # Login password toggle & ?error=invalid error alert
+        │   ├── dashboard.js               # Live Dashboard data, Chart.js financial & status charts
+        │   ├── projects.js                # Project Management UI, modals, filters, API integration
+        │   ├── clients.js                 # Client Management UI, modals, search, API integration
+        │   ├── designs.js                 # Design Management UI, modals, filters, API integration
+        │   ├── payments.js                # Payment Management UI, modals, filters, invoice sync
+        │   ├── reports.js                 # Reports tabs, filters, table rendering, CSV export trigger
+        │   ├── topbar-profile.js          # Shared dynamic topbar user name & role sync
+        │   └── users.js                   # User Management UI, modals, filters, status toggle
         └── assets/
             └── Screenshot 2026-10-07 093637.png
 ```
@@ -101,16 +120,16 @@ Status values reflect **verified runtime behavior**, not merely file existence:
 | Module | Status | Frontend Files | Backend Endpoints | Verified Runtime Behavior |
 | --- | --- | --- | --- | --- |
 | **Portable DB Config** | **Complete** | `db.properties.example` | `DBConnection.java` | Connects cleanly via env vars, local properties, or blank XAMPP default. |
-| **Authentication & Sessions** | **Partially Complete** | `index.html`, `js/script.js` | `POST /login` (`LoginServlet`), `GET`/`POST /logout` (`LogoutServlet`), `@WebFilter("/*")` (`AuthFilter`) | Valid login returns `302 -> /dashboard.html` with `JSESSIONID`; invalid login returns `302 -> /index.html?error=invalid`. `LogoutServlet` invalidates sessions via `getSession(false)`, clears `JSESSIONID` (`Path=<contextPath>`, `HttpOnly`, `Max-Age=0`), sets no-cache headers, and redirects to `/index.html`. `AuthFilter` protects `dashboard.html`, `projects.html`, `estimates.html`, `invoices.html` (`302 -> /index.html`, no-cache headers) and all 4 data APIs (`401 JSON`). **Missing:** RBAC, login error display, Remember Me / Forgot Password. |
-| **Dashboard** | **UI Only / Stub** | `dashboard.html`, `js/dashboard.js` | *None* (`GET /dashboard-data` -> **`404`**) | Page renders, but KPI cards stay `0`, charts use hardcoded dummy arrays, and panels display *"Dashboard data is not connected yet."* |
-| **Project Management** | **Partially Complete** | `projects.html` | `GET`, `POST /projects-data` (`ProjectServlet`) | Listing, searching, status filtering, and creating projects work (`200`/`201`, `401` unauth). **Missing:** Edit (`PUT`), Delete (`DELETE`), project detail view, manager assignment, `Cancelled` status handling. |
-| **Client Management** | **Partially Complete** | Modal in `projects.html` (`clients.html` -> **`404`**) | `GET`, `POST /clients-data` (`ProjectServlet`) | Listing client IDs/names and creating clients via `projects.html` modal work. **Missing:** Dedicated `clients.html` page, full client fields in `GET`, Edit, Delete. |
-| **Estimation & BOQ** | **Partially Complete** | `estimates.html` | `GET`, `POST /boq-data` (`BOQServlet`) | Adding/editing/deleting items in UI, saving new estimate + BOQ items transactionally, loading latest saved estimate for a project, print preview, and CSV export work. **Missing:** Edit/update saved estimate (`PUT`), Delete (`DELETE`), multiple estimates per project selector, Labour/Other/Equipment cost entry, approval workflow. Contains broken HTML (`<nav>` unclosed) and dead links. |
-| **Billing & Invoices** | **Partially Complete** *(most complete)* | `invoices.html` | `GET`, `POST`, `PUT`, `DELETE /invoices-data` (`InvoiceServlet`) | Full CRUD works with strict amount/status validation, null/missing/empty `dueDate` handling in `doPost` and `doPut`, and payment-reference delete guard (`409`). Summary cards and search work. **Missing:** Estimate linkage (`estimate_id` hardcoded `NULL`), invoice print/PDF, status filter, `payments` ledger sync. Has HTML markup bugs in `invoices.html`. |
-| **Payment Management** | **Not Implemented** | `payments.html` -> **`404`** | *None* | `payments` table exists in DB and `InvoiceServlet` checks it before deleting an invoice, but no UI or servlet exists. |
-| **Design Management** | **Not Implemented** | *None* | *None* | `designs` table exists in DB (`buildsync_db.sql`), but no page, navigation link, servlet, or file upload exists. |
-| **Reports** | **Not Implemented** | `reports.html` -> **`404`** | *None* | Listed in `README.md` and linked from `dashboard.html`, but not built. |
-| **User Management & Settings** | **Not Implemented** | `settings.html` -> **`404`** | *None* | `users` table supports 6 roles and `Active`/`Inactive` status, but users can only be created via CLI `GeneratePasswordHash` + manual SQL. |
+| **Authentication & Sessions** | **Complete** | `index.html`, `js/script.js` | `POST /login` (`LoginServlet`), `GET`/`POST /logout` (`LogoutServlet`), `@WebFilter("/*")` (`AuthFilter`) | Valid login returns `302 -> /dashboard.html` with `JSESSIONID`; invalid/inactive login returns `302 -> /index.html?error=invalid` or `?error=inactive` and displays a clear error alert in `#formMessage`. `LogoutServlet` invalidates sessions via `getSession(false)`, clears `JSESSIONID`, sets no-cache headers, and redirects to `/index.html`. `AuthFilter` protects all 10 ERP HTML pages and all 10 data APIs, and immediately revokes active sessions upon account deactivation/deletion (zero per-request DB overhead via in-memory revocation map + 30s fallback check). |
+| **Dashboard** | **Complete** | `dashboard.html`, `js/dashboard.js` | `GET /dashboard-data` (`DashboardServlet`) | Displays live SQL-aggregated KPIs (total/active/completed projects, clients, estimates, invoices, total invoiced, payments received, outstanding, overdue), real Chart.js financial bar chart (`Last 6 Months` / `This Month`) and 6-status distribution doughnut chart, recent projects, upcoming active deadlines, recent invoices, and logged-in user session identity. |
+| **Project Management** | **Complete** | `projects.html`, `js/projects.js` | `GET`, `POST`, `PUT`, `DELETE /projects-data`, `GET /project-managers` (`ProjectServlet`) | Full CRUD + single-project details (`?id=`), quick status updates, manager assignment (`manager_id`), all 6 DB ENUM statuses (`Created`, `Planning`, `In Progress`, `On Hold`, `Completed`, `Cancelled`) with distinct badges, date/budget validation, dependency-safe deletion (`409` if linked to estimates/invoices/designs), real KPI cards, search & status filter, inline quick-client registration, consistent JSON responses, and shared ERP layout. |
+| **Client Management** | **Complete** | `clients.html`, `js/clients.js` | `GET`, `POST`, `PUT`, `DELETE /clients-data` (`ClientServlet`) | Dedicated responsive page in shared ERP layout with full CRUD, single-client details (`?id=`) including linked projects list, email/phone/required validation, safe deletion (`409` if linked to existing projects), real KPI cards, live search, and seamless integration with Project create/edit dropdowns. |
+| **Design Management** | **Complete** | `designs.html`, `js/designs.js` | `GET`, `POST`, `PUT`, `DELETE /designs-data` (`DesignServlet`) | Full CRUD + View Details modal linked to existing `projects` & `clients`, tracks version, drawing/file path reference, submitter/reviewer assignment, and all 6 DB ENUM approval statuses (`Draft`, `Submitted`, `Under Review`, `Revision Required`, `Approved`, `Rejected`), with live KPIs, search, project & status filters, and server-side FK/input validation. |
+| **Estimation & BOQ** | **Complete** *(core workflow)* | `estimates.html` | `GET`, `POST`, `PUT /boq-data` (`BOQServlet`) | Unified with shared `css/dashboard.css` ERP layout; dynamic item entry, live contingency/GST calculation, transactional `POST` create & `PUT` update with unique `estimate_no` protection (`409`), clean form/table reset when switching to a project without a saved estimate (non-blocking feedback banner), item search, print preview, and CSV export (`BuildSync-BOQ.csv`). |
+| **Billing & Invoices** | **Complete** *(core workflow)* | `invoices.html` | `GET`, `POST`, `PUT`, `DELETE /invoices-data` (`InvoiceServlet`) | Full transactional CRUD with row-level locking (`FOR UPDATE`), strict payments-ledger reconciliation (`POST` requires `paidAmount = 0` & non-paid status; `PUT` enforces `paidAmount == SUM(payments.amount)` and `totalAmount >= SUM(payments.amount)`, returning `409` on ledger mismatch or payment-referenced cancel/delete), duplicate `invoice_number` `409` handling on `POST`/`PUT`, null/empty `dueDate` handling, read-only synced `paidAmount` UI field, and live summary cards. |
+| **Payment Management** | **Complete** | `payments.html`, `js/payments.js` | `GET`, `POST`, `DELETE /payments-data` (`PaymentServlet`) | Records partial and full payments transactionally with `FOR UPDATE` row locking on `invoices`, updates `invoices.paid_amount` and `invoices.status` (`Partially Paid` / `Paid`), blocks overpayment (`400`), cancelled/paid invoice payments (`400`), and duplicate `(invoice_id, transaction_reference)` (`409`), supports payment details (`?id=`), search/method/date filtering, and transactional payment reversal (`DELETE`). |
+| **Reports** | **Complete** | `reports.html`, `js/reports.js` | `GET /reports-data` (`ReportServlet`) | Provides 6 live SQL reports (`project-summary`, `project-status`, `client-projects`, `invoices`, `payments`, `outstanding`) with date/status/method/search filters, summary totals, empty-state handling, print support, and server-side CSV export (`format=csv`). |
+| **User Management & Settings** | **Complete** | `users.html`, `js/users.js`, `settings.html` | `GET`, `POST`, `PUT`, `DELETE /users-data` (`UserServlet`) | Full user directory (`users.html`) with KPIs, search, role & status filters, create/edit modals, BCrypt password hashing (`gensalt(12)`), activate/deactivate toggle, zero password-hash exposure, safety guards blocking self-deactivation/self-deletion (`400`), last active Admin removal/demotion (`409`), and FK-referenced user deletion (`409`), plus self-service profile & password updates in `settings.html`. |
 
 ---
 
@@ -120,59 +139,50 @@ Defined in `buildsync_db.sql` (8 InnoDB tables, `utf8mb4_general_ci`):
 
 | Table | Primary Key | Foreign Keys | Key Columns / Constraints | Used By Backend? |
 | --- | --- | --- | --- | --- |
-| `users` | `user_id` | — | `email` (`UNIQUE`), `password_hash`, `role` ENUM (6 roles), `status` ENUM (`Active`, `Inactive`) | Yes (`LoginServlet` read-only) |
-| `clients` | `client_id` | — | `client_name`, `email`, `phone`, `address` | Yes (`ProjectServlet` list/create) |
-| `projects` | `project_id` | `client_id -> clients`, `manager_id -> users` | `project_name`, `start_date`, `expected_end_date`, `actual_end_date`, `budget`, `status` ENUM (6 values) | Yes (`ProjectServlet` list/create; `manager_id` & `actual_end_date` unused) |
-| `estimates` | `estimate_id` | `project_id -> projects`, `prepared_by -> users` | `estimate_no` (`UNIQUE`), `material_cost`, `labour_cost`, `equipment_cost`, `other_cost`, `total_cost`, `contingency_percent`, `gst_percent`, `status` ENUM (4 values) | Yes (`BOQServlet` list/detail/create; `labour_cost`, `equipment_cost`, `other_cost` hardcoded `0`; `status` hardcoded `'Draft'`) |
-| `boq_items` | `item_id` | `estimate_id -> estimates` (`ON DELETE CASCADE`, `ON UPDATE CASCADE`) | `section_name`, `item_description`, `specification`, `unit`, `quantity`, `rate`, `sort_order` | Yes (`BOQServlet` detail/create) |
-| `invoices` | `invoice_id` | `project_id -> projects`, `estimate_id -> estimates`, `created_by -> users` | `invoice_number` (`UNIQUE`), `invoice_date`, `due_date`, `total_amount`, `paid_amount`, `status` ENUM (6 values) | Yes (`InvoiceServlet` full CRUD; `estimate_id` hardcoded `NULL`) |
-| `payments` | `payment_id` | `invoice_id -> invoices`, `recorded_by -> users` | `payment_date`, `amount`, `payment_method` ENUM (5 values), `transaction_reference`, `notes` | Read-only count check in `InvoiceServlet.doDelete` |
-| `designs` | `design_id` | `project_id -> projects`, `submitted_by -> users`, `reviewed_by -> users` | `design_name`, `file_path`, `version`, `status` ENUM (6 values) | **No** (unused) |
+| `users` | `user_id` | — | `email` (`UNIQUE`), `password_hash`, `role` ENUM (6 roles), `status` ENUM (`Active`, `Inactive`) | Yes (`LoginServlet`, `UserServlet` full CRUD + profile, `ProjectServlet` active manager list) |
+| `clients` | `client_id` | — | `client_name`, `email`, `phone`, `address` | Yes (`ClientServlet` full CRUD + linked project lookup) |
+| `projects` | `project_id` | `client_id -> clients`, `manager_id -> users` | `project_name`, `start_date`, `expected_end_date`, `actual_end_date`, `budget`, `status` ENUM (6 values) | Yes (`ProjectServlet` full CRUD including `manager_id`, `actual_end_date`, and FK-safe delete checks) |
+| `estimates` | `estimate_id` | `project_id -> projects`, `prepared_by -> users` | `estimate_no` (`UNIQUE`), `material_cost`, `labour_cost`, `equipment_cost`, `other_cost`, `total_cost`, `contingency_percent`, `gst_percent`, `status` ENUM (4 values) | Yes (`BOQServlet` list/detail/create/update; `labour_cost`, `equipment_cost`, `other_cost` hardcoded `0`; `status` hardcoded `'Draft'`) |
+| `boq_items` | `item_id` | `estimate_id -> estimates` (`ON DELETE CASCADE`, `ON UPDATE CASCADE`) | `section_name`, `item_description`, `specification`, `unit`, `quantity`, `rate`, `sort_order` | Yes (`BOQServlet` detail/create/update) |
+| `invoices` | `invoice_id` | `project_id -> projects`, `estimate_id -> estimates`, `created_by -> users` | `invoice_number` (`UNIQUE`), `invoice_date`, `due_date`, `total_amount`, `paid_amount`, `status` ENUM (6 values) | Yes (`InvoiceServlet` full CRUD + duplicate `409` + payment-ledger guard; `estimate_id` hardcoded `NULL`) |
+| `payments` | `payment_id` | `invoice_id -> invoices`, `recorded_by -> users` | `payment_date`, `amount`, `payment_method` ENUM (5 values), `transaction_reference`, `notes` | Yes (`PaymentServlet` full transactional record/list/detail/reverse + `DashboardServlet` + `ReportServlet` + `InvoiceServlet` guards) |
+| `designs` | `design_id` | `project_id -> projects`, `submitted_by -> users`, `reviewed_by -> users` | `design_name`, `file_path`, `version`, `status` ENUM (6 values) | Yes (`DesignServlet` full CRUD + project/client/user joins) |
 
-### Schema Gaps Relative to Existing Frontend Expectations
-- `dashboard.js` expects `project.progress`, `project.projectCode`, and an `activities` feed (`description`, `userName`, `time`), none of which currently have supporting columns/tables in `buildsync_db.sql`.
+### Schema Integrity Note
+- All 8 database tables in `buildsync_db.sql` are actively used by the application with **zero schema modifications** required across Batches 1–3.
 
 ---
 
 ## 6. Completed Functionality (Verified Working)
 
-1. **Maven Build & WAR Packaging:** `mvn clean package` compiles all 9 Java classes under Java 17 and builds `target/BuildSync.war` cleanly.
+1. **Maven Build & WAR Packaging:** `mvn clean package` compiles all 15 Java classes under Java 17 and builds `target/BuildSync.war` cleanly.
 2. **Portable Database Connectivity (`DBConnection.java`):** Supports per-machine credentials without source edits while maintaining blank-password XAMPP compatibility.
-3. **User Login & Logout (`LoginServlet.java`, `LogoutServlet.java`):** Validates active users with BCrypt, rotates session IDs (`request.changeSessionId()`), stores session attributes, and supports `GET`/`POST /logout` with server-side session invalidation, `JSESSIONID` cookie clearing, and no-cache redirect to `/index.html`.
-4. **Centralized Page & API Session Protection (`AuthFilter.java`):** Enforces session authentication (`userId` attribute via `getSession(false)`) across `dashboard.html`, `projects.html`, `estimates.html`, `invoices.html` (`302 -> /index.html`, no-cache headers) and `/projects-data`, `/clients-data`, `/boq-data`, `/invoices-data` (`401 JSON`), while keeping `/index.html`, `POST /login`, and static assets publicly accessible.
-5. **Projects List & Create (`projects.html` + `ProjectServlet`):** Displays joined project/client data, filters by search term and status, and saves new projects.
-6. **Quick Client Registration (`projects.html` modal + `ProjectServlet`):** Adds new clients to `clients` and auto-selects them in the project form.
-7. **BOQ Estimation Builder (`estimates.html` + `BOQServlet`):** Dynamic section-grouped BOQ item entry, live contingency/GST calculation, transactional DB persistence (`estimates` + `boq_items`), loading the latest estimate for a project, print preview, and CSV export (`BuildSync-BOQ.csv`).
-8. **Invoice Full CRUD (`invoices.html` + `InvoiceServlet`):** Create, list, search, edit, and delete invoices with server-side financial/status consistency validation and summary KPIs.
+3. **User Login, Logout & Invalid-Login Feedback (`LoginServlet.java`, `LogoutServlet.java`, `index.html`, `js/script.js`):** Validates active users with BCrypt, rotates session IDs (`request.changeSessionId()`), renders visible invalid-credentials alerts in `#formMessage` on `?error=invalid`, and supports `GET`/`POST /logout` with session invalidation, `JSESSIONID` clearing, and no-cache redirect to `/index.html`.
+4. **Centralized Page & API Session Protection (`AuthFilter.java`):** Enforces session authentication (`userId` attribute via `getSession(false)`) across all 10 ERP HTML pages (`302 -> /index.html`, no-cache headers) and all 10 data APIs (`401 JSON`), while keeping `/index.html`, `POST /login`, and static assets publicly accessible.
+5. **Live Dashboard (`dashboard.html`, `js/dashboard.js`, `DashboardServlet.java`):** SQL-accurate KPIs, real Chart.js financial bar chart (`Last 6 Months` / `This Month`) and 6-status doughnut chart, recent projects, upcoming active deadlines, and recent invoices.
+6. **Project Management (`projects.html`, `js/projects.js`, `ProjectServlet.java`):** Full CRUD (`GET`/`POST`/`PUT`/`DELETE`), single-project detail modal with quick status update, project manager assignment (`GET /project-managers`), all 6 DB ENUM statuses with consistent badges/filters, date and budget validation, dependency-safe deletion (`409` if linked to estimates/invoices/designs), real KPI summary cards, and inline quick client creation.
+7. **Client Management (`clients.html`, `js/clients.js`, `ClientServlet.java`):** Dedicated responsive ERP page with full CRUD (`GET`/`POST`/`PUT`/`DELETE`), single-client details with associated projects list, email/phone validation, live search, real KPI summary cards, and safe deletion (`409` when projects are linked).
+8. **Design Management (`designs.html`, `js/designs.js`, `DesignServlet.java`):** Full CRUD (`GET`/`POST`/`PUT`/`DELETE`), View Details modal, project & client association, submitter/reviewer assignment, all 6 approval status badges & filters, live KPIs, and server-side FK/input validation.
+9. **BOQ Estimation Builder (`estimates.html` + `BOQServlet.java`):** Unified ERP shell (`css/dashboard.css`), dynamic section-grouped BOQ item entry, live contingency/GST calculation, transactional DB create (`POST`) and update (`PUT`) with unique `estimate_no` protection (`409`), clean form/table reset when switching to a project without saved estimates, item filtering, print preview, and CSV export (`BuildSync-BOQ.csv`).
+10. **Invoice Full CRUD (`invoices.html` + `InvoiceServlet.java`):** Create, list, search, edit, and delete invoices with clean form markup, Create-after-Edit state reset, duplicate `invoice_number` `409` handling on `POST`/`PUT`, payment-ledger consistency guards (`409`), null `dueDate` handling, and summary KPIs.
+11. **Payment Management (`payments.html`, `js/payments.js`, `PaymentServlet.java`):** Record partial and full payments against invoices with transactional `paid_amount` / `status` updates, overpayment and duplicate-reference protection, payment details, search/method/date filtering, and transactional reversal.
+12. **Reports & CSV Export (`reports.html`, `js/reports.js`, `ReportServlet.java`):** 6 live SQL reports (Project Summary, Project Status, Client-Wise Projects, Invoices, Payments, Outstanding Payments) with filters, summary strips, print support, and server-side CSV downloads.
+13. **User Management & Account Settings (`users.html`, `js/users.js`, `settings.html`, `UserServlet.java`):** Full user directory CRUD with BCrypt password hashing (`gensalt(12)`), role assignment (6 DB ENUM roles), activate/deactivate toggle, zero password-hash exposure, safety guards against self-deactivation/self-deletion (`400`), last active Admin removal/demotion (`409`), and FK-referenced deletion (`409`), plus self-service profile & password management on `settings.html`.
 
 ---
 
-## 7. Known Issues, Bugs & Technical Limitations
+## 7. Remaining Technical Limitations & Future Enhancements
 
-### Security & Authentication Issues
-1. **No Role-Based Access Control (RBAC):** `session.getAttribute("role")` is never checked by any servlet; every authenticated user has full write/delete access to all implemented endpoints.
-2. **No CSRF Protection & No Session Timeout/Expiry Redirect:** Frontend pages show misleading fallback errors on `401` instead of redirecting to `index.html`.
-3. **Sensitive Debug Logging:** `LoginServlet.java:64-65` and `ProjectServlet.java:35-39` log raw `JSESSIONID` values to stdout.
+### Security & Access Control
+1. **Role-Based Access Control (RBAC):** All authenticated users can currently access all protected modules; per-role authorization rules (`session.getAttribute("role")`) were intentionally deferred so existing workflows aren't constrained without an explicit role-permission matrix.
+2. **CSRF Protection:** State-changing endpoints rely on session cookies without anti-CSRF tokens.
 
-### Functional & Code Bugs
-4. **Login Error Not Shown (`index.html` / `js/script.js`):** `?error=invalid` query parameter is never parsed or rendered in `#formMessage`.
-5. **Dead Login Controls (`index.html`):** `#rememberMe` checkbox and `#forgotPassword` link have no implementation.
-6. **Broken Navigation Links (`HTTP 404` / `#`):**
-   - `clients.html`, `payments.html`, `reports.html`, and `settings.html` return `HTTP 404`.
-   - `estimates.html:297-298` has `href="#"` for `Billing & Invoices` and `Payments`.
-9. **Unclosed HTML Tags:**
-   - `estimates.html:292`: `<nav class="sidebar">` is never closed with `</nav>` before `<main>`.
-   - `invoices.html:455`: `<div class="form-grid">` is never closed before `.form-actions` / `</form>`.
-   - `invoices.html:530`: Stray empty `<div class="invoice-panel" id="allInvoicesPanel"></div>` nested inside the outer panel.
-10. **Cannot Re-Save Loaded Estimate (`estimates.html` + `BOQServlet`):** `BOQServlet` only supports `POST` (insert). Re-saving a loaded estimate fails with `HTTP 500` due to `UNIQUE KEY uq_estimates_estimate_no`. Switching to a project without an estimate also fails to clear previously loaded BOQ items.
-11. **Invoice Form State Bug (`invoices.html:626`):** Clicking "Create Invoice" after clicking "Edit" does not reset `currentEditingInvoiceId` or the form heading, causing an unintended `PUT` update instead of `POST` create.
-13. **Invoice Table Error `colspan` Mismatch (`invoices.html:698`):** Error row uses `colspan="9"` on a 10-column table; unused dead `const invoice` object in submit handler (`invoices.html:888-894`).
-14. **Duplicate Invoice Number Returns `500`:** `InvoiceServlet` catches SQL unique-key violation as generic `500` instead of `409 Conflict`.
-15. **Project Status Mismatches (`projects.html` + `ProjectServlet.java`):** `statusFilter` omits `Created` and `Cancelled`; `ProjectServlet.saveProject()` rejects `Cancelled` even though the DB schema allows it; error catch blocks show outdated placeholder messages (`"Project saving is not connected yet..."`).
+### Functional Enhancements (Non-Blocking)
+3. **Dead Login Controls (`index.html`):** `#rememberMe` checkbox and `#forgotPassword` link remain non-functional UI placeholders.
+4. **BOQ / Invoice Optional Enhancements:** Multi-estimate selector per project, `DELETE /boq-data`, dedicated Labour/Equipment/Other cost persistence, and linking invoices to `estimates.estimate_id`.
+5. **Design File Upload:** `designs.file_path` currently stores drawing paths/references as validated text rather than binary multipart uploads.
 
 ### Architectural & Operational Limitations
-16. **No Connection Pooling & JDBC Driver Leak Warning:** `DBConnection` opens a raw connection per request, and Tomcat logs a warning on undeploy (`The web application [BuildSync] registered the JDBC driver [org.mariadb.jdbc.Driver] but failed to unregister it`).
-17. **Inconsistent Error Formats:** `ProjectServlet` uses `response.sendError(...)` (HTML response), whereas `BOQServlet` and `InvoiceServlet` return JSON `{ "message": "..." }`.
-18. **Inconsistent UI Chrome:** `projects.html` lacks the sidebar/topbar and loads Bootstrap 5; `estimates.html` uses a completely different standalone layout/CSS; `dashboard.html` and `invoices.html` share `dashboard.css`.
-19. **No Automated Tests:** `src/test/` does not exist; CLI helper classes (`TestConnection`, `GeneratePasswordHash`) live in `src/main/java` and are packaged inside `BuildSync.war`.
-20. **External CDN Dependency:** Bootstrap, Bootstrap Icons, and Chart.js are loaded from `cdn.jsdelivr.net`, so offline environments lose icons/charts/Bootstrap styles.
+6. **No Connection Pooling & JDBC Driver Deregistration:** `DBConnection` opens a raw connection per request, and Tomcat logs a driver-deregistration warning on undeploy.
+7. **No Automated Test Suite:** `src/test/` does not exist yet; verification is performed via live Maven + Tomcat 9 + API/browser checks.
+8. **External CDN Dependency:** Bootstrap, Bootstrap Icons, and Chart.js load from `cdn.jsdelivr.net`.

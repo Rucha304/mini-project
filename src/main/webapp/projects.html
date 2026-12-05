@@ -1,443 +1,885 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Projects | BuildSync</title>
+    <title>BuildSync | Project Management</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="css/dashboard.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     <style>
-        .page-content { padding: 30px; }
+        .module-content {
+            padding: 28px;
+        }
+
         .page-heading {
-            display:flex; justify-content:space-between;
-            align-items:center; gap:15px; flex-wrap:wrap;
-            margin-bottom:25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
         }
-        .page-heading h2 { font-size:25px; font-weight:700; }
-        .page-heading p { color:#65717c; margin:5px 0 0; }
-        .project-toolbar {
-            display:flex; gap:12px; flex-wrap:wrap;
-            background:#fff; padding:18px; border-radius:12px;
-            border:1px solid #e5ebed; margin-bottom:20px;
+
+        .page-heading h1 {
+            font-size: 25px;
+            margin-bottom: 6px;
         }
-        .project-toolbar input, .project-toolbar select {
-            max-width:240px; min-width:180px;
-            border:1px solid #d7dfe1; border-radius:7px;
-            padding:9px 12px;
+
+        .page-heading p {
+            color: #65758b;
         }
+
         .primary-btn {
-            background:#08a6b2; color:white; border:0;
-            padding:10px 17px; border-radius:7px;
-            font-weight:600;
+            background: #08a6b2;
+            color: #ffffff;
+            border: none;
+            border-radius: 7px;
+            padding: 11px 18px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background 0.2s;
         }
-        .primary-btn:hover { background:#078b96; color:white; }
-        .project-table-card {
-            background:#fff; border:1px solid #e5ebed;
-            border-radius:12px; padding:20px;
+
+        .primary-btn:hover {
+            background: #078b96;
         }
-        .project-table th {
-            color:#65717c; font-size:12px;
-            text-transform:uppercase; white-space:nowrap;
+
+        .secondary-btn {
+            padding: 8px 13px;
+            background: #ffffff;
+            border: 1px solid #e4e9ef;
+            border-radius: 7px;
+            color: #182536;
+            font-size: 12px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
         }
-        .project-table td { vertical-align:middle; padding:15px 10px; }
+
+        .secondary-btn:hover {
+            background: #f2f7f8;
+            border-color: #c9d6e0;
+        }
+
+        .danger-btn {
+            padding: 8px 13px;
+            background: #ffffff;
+            border: 1px solid #f5c6cb;
+            border-radius: 7px;
+            color: #c93434;
+            font-size: 12px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .danger-btn:hover {
+            background: #fff2f2;
+        }
+
+        .feedback-banner {
+            display: none;
+            padding: 13px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .feedback-banner.show {
+            display: flex;
+        }
+
+        .feedback-banner.success {
+            background: #e5f8ef;
+            border: 1px solid #b8ead3;
+            color: #166f46;
+        }
+
+        .feedback-banner.error {
+            background: #ffeaea;
+            border: 1px solid #f5c2c2;
+            color: #b82d2d;
+        }
+
+        .feedback-close {
+            background: transparent;
+            border: none;
+            color: inherit;
+            font-size: 16px;
+            line-height: 1;
+        }
+
+        .module-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        .module-stat {
+            background: #ffffff;
+            padding: 20px;
+            border: 1px solid #e4e9ef;
+            border-radius: 10px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .module-stat .stat-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            font-size: 21px;
+            background: #e8f8f8;
+            color: #08a6b2;
+            flex-shrink: 0;
+        }
+
+        .module-stat p {
+            color: #65758b;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        .module-stat h2 {
+            font-size: 20px;
+        }
+
+        .module-panel {
+            background: #ffffff;
+            border: 1px solid #e4e9ef;
+            border-radius: 10px;
+            padding: 22px;
+        }
+
+        .panel-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .panel-toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .panel-toolbar h2 {
+            font-size: 17px;
+        }
+
+        .count-badge {
+            font-size: 12px;
+            color: #65758b;
+            background: #f2f5f8;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        .filter-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-input,
+        .filter-select,
+        .form-control {
+            padding: 10px 12px;
+            border: 1px solid #e4e9ef;
+            border-radius: 7px;
+            outline: none;
+            background: #ffffff;
+            color: #182536;
+            font-size: 13px;
+        }
+
+        .filter-input {
+            width: 240px;
+        }
+
+        .filter-select {
+            min-width: 165px;
+        }
+
+        .filter-input:focus,
+        .filter-select:focus,
+        .form-control:focus {
+            border-color: #08a6b2;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 920px;
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 13px 12px;
+            background: #f7f9fb;
+            color: #65758b;
+            font-size: 11px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #e4e9ef;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .data-table tr:hover {
+            background: #f7fcfc;
+        }
+
+        .id-cell {
+            color: #078b96;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
         .status {
-            padding:5px 10px; border-radius:20px;
-            font-size:12px; font-weight:600; white-space:nowrap;
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
         }
-        .status-progress { background:#d9f4f1; color:#087e78; }
-        .status-planning { background:#e4efff; color:#2766ad; }
-        .status-completed { background:#e0f4e5; color:#218344; }
-        .status-hold { background:#fff0d9; color:#a56b0b; }
-        .modal-content { border:0; border-radius:12px; }
-        .form-label { font-weight:600; font-size:13px; }
-        .form-control, .form-select { padding:10px; }
-        @media(max-width:768px) {
-            .page-content { padding:16px; }
-            .project-toolbar input, .project-toolbar select { max-width:none; width:100%; }
+
+        .status-created { background: #edf0f4; color: #52606d; }
+        .status-planning { background: #e4efff; color: #2766ad; }
+        .status-progress { background: #d9f4f1; color: #087e78; }
+        .status-hold { background: #fff0d9; color: #a56b0b; }
+        .status-completed { background: #e0f4e5; color: #218344; }
+        .status-cancelled { background: #f1e9f9; color: #8052a0; }
+
+        .action-group {
+            display: flex;
+            gap: 6px;
+            flex-wrap: nowrap;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 15px;
+            color: #65758b;
+        }
+
+        .empty-state i {
+            font-size: 34px;
+            color: #08a6b2;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        /* MODALS */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(24, 37, 54, 0.55);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            overflow-y: auto;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-card {
+            background: #ffffff;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 720px;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-card.compact {
+            max-width: 500px;
+        }
+
+        .modal-header {
+            padding: 18px 22px;
+            border-bottom: 1px solid #e4e9ef;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .modal-header h3 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            font-size: 22px;
+            color: #65758b;
+            line-height: 1;
+        }
+
+        .modal-body {
+            padding: 22px;
+        }
+
+        .modal-footer {
+            padding: 16px 22px;
+            border-top: 1px solid #e4e9ef;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            font-size: 12px;
+            color: #182536;
+        }
+
+        .form-control {
+            width: 100%;
+        }
+
+        .inline-select-row {
+            display: flex;
+            gap: 8px;
+            align-items: stretch;
+        }
+
+        .inline-select-row .form-control {
+            flex: 1;
+        }
+
+        .form-message {
+            margin-top: 14px;
+            font-size: 12px;
+            font-weight: 500;
+            min-height: 18px;
+        }
+
+        .form-message.error {
+            color: #c93434;
+        }
+
+        .form-message.success {
+            color: #166f46;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .detail-item {
+            background: #f7f9fb;
+            border: 1px solid #e4e9ef;
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+
+        .detail-item.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .detail-item small {
+            display: block;
+            color: #65758b;
+            font-size: 11px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .detail-item strong,
+        .detail-item p {
+            font-size: 13px;
+            color: #182536;
+            word-break: break-word;
+        }
+
+        .quick-status-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 14px;
+            background: #f0fafa;
+            border: 1px solid #cbecee;
+            border-radius: 8px;
+            margin-bottom: 18px;
+        }
+
+        .quick-status-bar label {
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .linked-summary {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+
+        .linked-pill {
+            background: #ffffff;
+            border: 1px solid #d7e3eb;
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-size: 12px;
+            color: #435268;
+        }
+
+        @media (max-width: 1100px) {
+            .module-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 700px) {
+            .module-content {
+                padding: 16px;
+            }
+
+            .module-stats,
+            .form-grid,
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-input,
+            .filter-select {
+                width: 100%;
+            }
         }
     </style>
 </head>
-
 <body>
 
-<div class="page-content">
+<div class="app-container">
 
-    <div class="page-heading">
-        <div>
-            <div style="margin-bottom: 20px;">
-                <a href="dashboard.html"
-                   class="btn btn-outline-primary">
-                    <i class="bi bi-arrow-left"></i> Back to Home
-                </a>
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <i class="bi bi-buildings"></i>
+            <div>
+                <h2>BUILD<span>SYNC</span></h2>
+                <small>PLAN. BUILD. DELIVER.</small>
             </div>
-            <h2>Project Management</h2>
-            <p>Manage and monitor all engineering projects.</p>
         </div>
 
-        <button class="primary-btn" data-bs-toggle="modal" data-bs-target="#addProjectModal">
-            <i class="bi bi-plus-lg"></i> Add New Project
-        </button>
-    </div>
+        <nav class="sidebar-menu">
+            <a href="dashboard.html" class="menu-item">
+                <i class="bi bi-house-door"></i>
+                <span>Dashboard</span>
+            </a>
 
-    <div class="project-toolbar">
-        <input type="search" id="projectSearch" placeholder="Search projects...">
+            <a href="projects.html" class="menu-item active">
+                <i class="bi bi-folder"></i>
+                <span>Projects</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
 
-        <select id="statusFilter">
-            <option value="">All Statuses</option>
-            <option value="Planning">Planning</option>
-            <option value="In Progress">In Progress</option>
-            <option value="On Hold">On Hold</option>
-            <option value="Completed">Completed</option>
-        </select>
-    </div>
+            <a href="clients.html" class="menu-item">
+                <i class="bi bi-people"></i>
+                <span>Clients</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
 
-    <div class="project-table-card">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h5 class="fw-bold mb-0">All Projects</h5>
-            <span class="text-secondary small" id="projectCount">0 projects</span>
-        </div>
+            <a href="designs.html" class="menu-item">
+                <i class="bi bi-compass"></i>
+                <span>Designs</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
 
-        <div class="table-responsive">
-            <table class="table project-table">
-                <thead>
-                    <tr>
-                        <th>Project ID</th>
-                        <th>Project Name</th>
-                        <th>Client</th>
-                        <th>Start Date</th>
-                        <th>Budget</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody id="projectTableBody">
-                    <tr>
-                        <td colspan="6" class="text-center text-secondary py-4">
-                            Loading projects...
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
+            <a href="estimates.html" class="menu-item">
+                <i class="bi bi-file-earmark-text"></i>
+                <span>BOQ / Estimation</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
 
-</div>
+            <a href="invoices.html" class="menu-item">
+                <i class="bi bi-receipt"></i>
+                <span>Billing &amp; Invoices</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
 
-<!-- Add Project Modal -->
-<div class="modal fade" id="addProjectModal" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
+            <a href="payments.html" class="menu-item">
+                <i class="bi bi-currency-exchange"></i>
+                <span>Payments</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
 
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Add New Project</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <a href="reports.html" class="menu-item">
+                <i class="bi bi-bar-chart-line"></i>
+                <span>Reports</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
+
+            <a href="users.html" class="menu-item">
+                <i class="bi bi-person-gear"></i>
+                <span>Users</span>
+                <i class="bi bi-chevron-right arrow"></i>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <i class="bi bi-buildings-fill"></i>
+            <div>
+                <strong>Cartel Engineering Ltd.</strong>
+                <small>BuildSync v1.0.0</small>
             </div>
-
-            <form id="projectForm">
-                <div class="modal-body">
-                    <div class="row g-3">
-
-                        <div class="col-md-6">
-                            <label class="form-label">Project Name *</label>
-                            <input type="text" class="form-control" name="projectName" required>
-                        </div>
-
-                        
-<div class="col-md-6">
-    <label class="form-label">Client *</label>
-    <div class="d-flex gap-2">
-        <select class="form-select" name="clientId" id="clientSelect" required>
-            <option value="">Select Client</option>
-        </select>
-        <button type="button" class="primary-btn text-nowrap"
-                data-bs-toggle="modal" data-bs-target="#addClientModal">
-            <i class="bi bi-plus-lg"></i> New
-        </button>
-    </div>
-</div>
-
-
-                        <div class="col-md-6">
-                            <label class="form-label">Start Date</label>
-                            <input type="date" class="form-control" name="startDate">
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">Expected End Date</label>
-                            <input type="date" class="form-control" name="expectedEndDate">
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">Project Budget (₹)</label>
-                            <input type="number" class="form-control" name="budget" min="0" step="0.01" value="0">
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label">Project Status</label>
-                            <select class="form-select" name="status">
-                                <option value="Created">Created</option>
-                                <option value="Planning" selected>Planning</option>
-                                <option value="In Progress">In Progress</option>
-                                <option value="On Hold">On Hold</option>
-                                <option value="Completed">Completed</option>
-                            </select>
-                        </div>
-
-                        <div class="col-12">
-                            <label class="form-label">Project Description</label>
-                            <textarea class="form-control" name="description" rows="3"></textarea>
-                        </div>
-
-                    </div>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="primary-btn">Save Project</button>
-                </div>
-            </form>
-
         </div>
-    </div>
-</div>
+    </aside>
 
-<!-- Add New Client Modal -->
-<div class="modal fade" id="addClientModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Register New Client</h5>
-                <button type="button" class="btn-close"
-                        data-bs-dismiss="modal"></button>
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <button class="icon-button" id="menuToggle" aria-label="Toggle menu">
+                <i class="bi bi-list"></i>
+            </button>
+
+            <div class="search-box">
+                <i class="bi bi-search"></i>
+                <input type="text" id="globalSearch"
+                       placeholder="Search projects, clients, or managers...">
             </div>
 
-            <form id="newClientForm">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Client Name *</label>
-                        <input type="text" class="form-control"
-                               name="clientName" required>
+            <div class="topbar-right">
+                <div class="profile-section">
+                    <div class="profile-avatar">
+                        <i class="bi bi-person"></i>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Email</label>
-                        <input type="email" class="form-control"
-                               name="email">
+                    <div class="profile-details">
+                        <strong id="userName">BuildSync Admin</strong>
+                        <small id="userRole">Administrator</small>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Phone</label>
-                        <input type="text" class="form-control"
-                               name="phone">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Address</label>
-                        <textarea class="form-control" name="address"
-                                  rows="2"></textarea>
-                    </div>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-light"
-                            data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="primary-btn">
-                        Save Client
+                    <button class="icon-button" id="profileToggle" aria-label="Profile menu">
+                        <i class="bi bi-chevron-down"></i>
                     </button>
+                    <div class="profile-dropdown" id="profileDropdown">
+                        <a href="settings.html">
+                            <i class="bi bi-gear"></i> Settings
+                        </a>
+                        <button id="logoutButton" type="button">
+                            <i class="bi bi-box-arrow-right"></i> Logout
+                        </button>
+                    </div>
                 </div>
-            </form>
+            </div>
+        </header>
+
+        <section class="module-content">
+
+            <div class="page-heading">
+                <div>
+                    <h1>Project Management</h1>
+                    <p>Create, track, assign managers, and manage engineering project lifecycles.</p>
+                </div>
+
+                <button type="button" class="primary-btn" id="openAddProjectBtn">
+                    <i class="bi bi-plus-lg"></i> Add New Project
+                </button>
+            </div>
+
+            <div class="feedback-banner" id="pageFeedback" role="alert">
+                <span id="pageFeedbackText"></span>
+                <button type="button" class="feedback-close" id="closeFeedbackBtn" aria-label="Dismiss">&times;</button>
+            </div>
+
+            <!-- REAL DATABASE SUMMARY CARDS -->
+            <div class="module-stats">
+                <div class="module-stat">
+                    <div class="stat-icon">
+                        <i class="bi bi-folder2-open"></i>
+                    </div>
+                    <div>
+                        <p>Total Projects</p>
+                        <h2 id="statTotalProjects">0</h2>
+                    </div>
+                </div>
+
+                <div class="module-stat">
+                    <div class="stat-icon">
+                        <i class="bi bi-activity"></i>
+                    </div>
+                    <div>
+                        <p>Active Projects</p>
+                        <h2 id="statActiveProjects">0</h2>
+                    </div>
+                </div>
+
+                <div class="module-stat">
+                    <div class="stat-icon">
+                        <i class="bi bi-clipboard-check"></i>
+                    </div>
+                    <div>
+                        <p>Completed Projects</p>
+                        <h2 id="statCompletedProjects">0</h2>
+                    </div>
+                </div>
+
+                <div class="module-stat">
+                    <div class="stat-icon">
+                        <i class="bi bi-currency-rupee"></i>
+                    </div>
+                    <div>
+                        <p>Total Budget</p>
+                        <h2 id="statTotalBudget">₹ 0</h2>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROJECTS TABLE PANEL -->
+            <div class="module-panel">
+                <div class="panel-toolbar">
+                    <div class="panel-toolbar-left">
+                        <h2>All Projects</h2>
+                        <span class="count-badge" id="projectCount">0 projects</span>
+                    </div>
+
+                    <div class="filter-controls">
+                        <input type="search" class="filter-input" id="projectSearch"
+                               placeholder="Search project, client, manager...">
+
+                        <select class="filter-select" id="statusFilter">
+                            <option value="">All Statuses</option>
+                            <option value="Created">Created</option>
+                            <option value="Planning">Planning</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="On Hold">On Hold</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Project Name</th>
+                                <th>Client</th>
+                                <th>Manager</th>
+                                <th>Start Date</th>
+                                <th>Expected End</th>
+                                <th>Budget</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="projectTableBody">
+                            <tr>
+                                <td colspan="9" class="empty-state">
+                                    Loading projects...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+    </main>
+</div>
+
+<!-- ADD / EDIT PROJECT MODAL -->
+<div class="modal-overlay" id="projectModal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="projectModalTitle">Add New Project</h3>
+            <button type="button" class="modal-close" id="closeProjectModalBtn" aria-label="Close">&times;</button>
+        </div>
+
+        <form id="projectForm">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="projectName">Project Name *</label>
+                        <input type="text" class="form-control" id="projectName" name="projectName" maxlength="150" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="clientSelect">Client *</label>
+                        <div class="inline-select-row">
+                            <select class="form-control" id="clientSelect" name="clientId" required>
+                                <option value="">Select Client</option>
+                            </select>
+                            <button type="button" class="primary-btn" id="openQuickClientBtn" style="padding: 9px 12px;">
+                                <i class="bi bi-plus-lg"></i> New
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="managerSelect">Project Manager</label>
+                        <select class="form-control" id="managerSelect" name="managerId">
+                            <option value="">Unassigned</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="projectStatus">Project Status *</label>
+                        <select class="form-control" id="projectStatus" name="status" required>
+                            <option value="Created">Created</option>
+                            <option value="Planning" selected>Planning</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="On Hold">On Hold</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="startDate">Start Date</label>
+                        <input type="date" class="form-control" id="startDate" name="startDate">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="expectedEndDate">Expected End Date</label>
+                        <input type="date" class="form-control" id="expectedEndDate" name="expectedEndDate">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="actualEndDate">Actual End Date</label>
+                        <input type="date" class="form-control" id="actualEndDate" name="actualEndDate">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="projectBudget">Project Budget (₹)</label>
+                        <input type="number" class="form-control" id="projectBudget" name="budget" min="0" step="0.01" value="0">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="projectDescription">Description</label>
+                        <textarea class="form-control" id="projectDescription" name="description" rows="3"></textarea>
+                    </div>
+                </div>
+
+                <div class="form-message" id="projectFormMessage"></div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="secondary-btn" id="cancelProjectModalBtn">Cancel</button>
+                <button type="submit" class="primary-btn" id="saveProjectBtn">Save Project</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- VIEW PROJECT DETAILS MODAL -->
+<div class="modal-overlay" id="projectDetailModal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="detailModalTitle">Project Details</h3>
+            <button type="button" class="modal-close" id="closeDetailModalBtn" aria-label="Close">&times;</button>
+        </div>
+
+        <div class="modal-body" id="projectDetailBody">
+            <p class="empty-state">Loading project details...</p>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button" class="secondary-btn" id="closeDetailFooterBtn">Close</button>
+            <button type="button" class="primary-btn" id="editFromDetailBtn">
+                <i class="bi bi-pencil"></i> Edit Project
+            </button>
         </div>
     </div>
 </div>
 
+<!-- QUICK REGISTER CLIENT MODAL -->
+<div class="modal-overlay" id="quickClientModal" style="z-index: 250;">
+    <div class="modal-card compact">
+        <div class="modal-header">
+            <h3>Register New Client</h3>
+            <button type="button" class="modal-close" id="closeQuickClientBtn" aria-label="Close">&times;</button>
+        </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        <form id="quickClientForm">
+            <div class="modal-body">
+                <div class="form-grid" style="grid-template-columns: 1fr;">
+                    <div class="form-group">
+                        <label for="qcName">Client Name *</label>
+                        <input type="text" class="form-control" id="qcName" name="clientName" maxlength="150" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="qcEmail">Email</label>
+                        <input type="email" class="form-control" id="qcEmail" name="email" maxlength="150">
+                    </div>
+                    <div class="form-group">
+                        <label for="qcPhone">Phone</label>
+                        <input type="text" class="form-control" id="qcPhone" name="phone" maxlength="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="qcAddress">Address</label>
+                        <textarea class="form-control" id="qcAddress" name="address" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="form-message" id="quickClientMessage"></div>
+            </div>
 
-<script>
-let projects = [];
+            <div class="modal-footer">
+                <button type="button" class="secondary-btn" id="cancelQuickClientBtn">Cancel</button>
+                <button type="submit" class="primary-btn">Save Client</button>
+            </div>
+        </form>
+    </div>
+</div>
 
-async function loadProjects() {
-    const body = document.getElementById("projectTableBody");
-
-    try {
-        const response = await fetch("projects-data");
-        if (!response.ok) throw new Error("Could not load projects");
-
-        projects = await response.json();
-        renderProjects();
-    } catch (error) {
-        body.innerHTML = `
-            <tr><td colspan="6" class="text-center text-secondary py-4">
-                Project database connection is not implemented yet.
-            </td></tr>`;
-        document.getElementById("projectCount").textContent = "0 projects";
-    }
-}
-
-function renderProjects() {
-    const search = document.getElementById("projectSearch").value.toLowerCase();
-    const status = document.getElementById("statusFilter").value;
-
-    const filtered = projects.filter(project =>
-        (String(project.projectName || "").toLowerCase().includes(search) ||
-         String(project.clientName || "").toLowerCase().includes(search)) &&
-        (!status || project.status === status)
-    );
-
-    document.getElementById("projectCount").textContent =
-        filtered.length + (filtered.length === 1 ? " project" : " projects");
-
-    const body = document.getElementById("projectTableBody");
-
-    if (!filtered.length) {
-        body.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-secondary">No projects found.</td></tr>`;
-        return;
-    }
-
-    body.innerHTML = filtered.map(project => {
-        const statusClass = {
-            "In Progress": "status-progress",
-            "Planning": "status-planning",
-            "Completed": "status-completed",
-            "On Hold": "status-hold"
-        }[project.status] || "status-planning";
-
-        return `
-            <tr>
-                <td>#${Number(project.projectId)}</td>
-                <td class="fw-semibold">${escapeHTML(project.projectName)}</td>
-                <td>${escapeHTML(project.clientName || "—")}</td>
-                <td>${escapeHTML(project.startDate || "—")}</td>
-                <td>₹ ${Number(project.budget || 0).toLocaleString("en-IN")}</td>
-                <td><span class="status ${statusClass}">${escapeHTML(project.status)}</span></td>
-            </tr>`;
-    }).join("");
-}
-
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&":"&amp;", "<":"&lt;", ">":"&gt;",
-        '"':"&quot;", "'":"&#39;"
-    })[char]);
-}
-
-document.getElementById("projectSearch").addEventListener("input", renderProjects);
-document.getElementById("statusFilter").addEventListener("change", renderProjects);
-
-async function loadClients() {
-    try {
-        const response = await fetch("clients-data", {
-            credentials: "same-origin"
-        });
-
-        if (!response.ok) {
-            throw new Error("Failed to load clients: HTTP " + response.status);
-        }
-
-        const clients = await response.json();
-
-        const select = document.getElementById("clientSelect");
-
-        // Clear existing options
-        select.innerHTML = '<option value="">Select Client</option>';
-
-        // Prevent duplicate client IDs
-        const addedClients = new Set();
-
-        clients.forEach(client => {
-
-            if (addedClients.has(String(client.clientId))) {
-                return;
-            }
-
-            addedClients.add(String(client.clientId));
-
-            const option = document.createElement("option");
-            option.value = client.clientId;
-            option.textContent = client.clientName;
-
-            select.appendChild(option);
-        });
-
-    } catch (error) {
-        console.error("Could not load clients:", error);
-    }
-}
-
-
-document.getElementById("projectForm").addEventListener("submit", async function(event) {
-    event.preventDefault();
-
-    const formData = new FormData(this);
-    const project = Object.fromEntries(formData.entries());
-
-    try {
-        const response = await fetch("projects-data", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify(project)
-        });
-
-        if (!response.ok) throw new Error("Save failed");
-
-        alert("Project added successfully!");
-        this.reset();
-        bootstrap.Modal.getInstance(document.getElementById("addProjectModal")).hide();
-        loadProjects();
-
-    } catch (error) {
-        alert("Project saving is not connected yet. We will connect it to MariaDB next.");
-    }
-});
-
-loadProjects();
-loadClients();
-
-document.getElementById("newClientForm").addEventListener("submit", async function(event) {
-    event.preventDefault();
-
-    const formData = new FormData(this);
-    const client = Object.fromEntries(formData.entries());
-
-    try {
-        const response = await fetch("clients-data", {
-    method: "POST",
-    credentials: "same-origin",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify(client)
-});
-        
-
-        if (!response.ok) {
-            throw new Error("Client could not be saved");
-        }
-
-        alert("New client registered successfully!");
-
-        this.reset();
-
-        bootstrap.Modal.getInstance(
-            document.getElementById("addClientModal")
-        ).hide();
-
-        await loadClients();
-
-        const clientSelect = document.getElementById("clientSelect");
-        const options = Array.from(clientSelect.options);
-        const newOption = options.find(option =>
-            option.textContent === client.clientName
-        );
-
-        if (newOption) {
-            clientSelect.value = newOption.value;
-        }
-
-    } catch (error) {
-        alert("Could not save client. Backend connection needs updating.");
-    }
-});
-
-</script>
-
+<script src="js/topbar-profile.js"></script>
+<script src="js/projects.js"></script>
 </body>
 </html>
