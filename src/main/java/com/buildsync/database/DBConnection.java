@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.Locale;
 import java.util.Properties;
 
 public class DBConnection {
@@ -24,8 +25,8 @@ public class DBConnection {
     public static Connection getConnection() throws SQLException {
         Properties localProps = loadLocalProperties();
 
-        String url = resolveSetting(
-                localProps, "db.url", "BUILDSYNC_DB_URL", "buildsync.db.url", DEFAULT_URL);
+        String url = ensureLocalPublicKeyRetrieval(resolveSetting(
+                localProps, "db.url", "BUILDSYNC_DB_URL", "buildsync.db.url", DEFAULT_URL));
         String user = resolveSetting(
                 localProps, "db.user", "BUILDSYNC_DB_USER", "buildsync.db.user", DEFAULT_USER);
         String password = resolvePassword(localProps);
@@ -115,5 +116,34 @@ public class DBConnection {
         }
 
         return DEFAULT_PASSWORD;
+    }
+
+    /**
+     * Enables {@code allowPublicKeyRetrieval=true} for local loopback connections
+     * ({@code localhost}, {@code 127.0.0.1}, {@code [::1]}) when not already configured.
+     * Required by MariaDB Connector/J 3.x when authenticating against MySQL 8+/9+
+     * {@code caching_sha2_password} accounts over a non-TLS local connection (e.g. after
+     * a server restart when MySQL's auth cache is cold). Harmless on MariaDB/XAMPP and
+     * intentionally not added for remote hosts.
+     */
+    private static String ensureLocalPublicKeyRetrieval(String url) {
+        if (url == null) {
+            return null;
+        }
+        String lower = url.toLowerCase(Locale.ROOT);
+        if (lower.contains("allowpublickeyretrieval=")
+                || lower.contains("serverrsapublickeyfile=")) {
+            return url;
+        }
+        boolean isLocal = lower.contains("://localhost:")
+                || lower.contains("://localhost/")
+                || lower.contains("://127.0.0.1:")
+                || lower.contains("://127.0.0.1/")
+                || lower.contains("://[::1]:")
+                || lower.contains("://[::1]/");
+        if (!isLocal) {
+            return url;
+        }
+        return url + (url.contains("?") ? "&" : "?") + "allowPublicKeyRetrieval=true";
     }
 }
